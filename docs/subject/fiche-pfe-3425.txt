@@ -1,0 +1,138 @@
+Formulaire de renseignements du mémoire de fin d’études
+
+                                                        ID: 3425
+
+Titre du                IDENTIFICATION DES INTERVENANTS
+mémoire
+                Vers une architecture de référence générique et configurable à base d’agents d’intelligence
+                artificielle pour l’automatisation des processus métiers
+
+Spécialités     Systèmes Informatiques
+                Systèmes d'Information et Technologies
+                Systèmes Intelligents et Données
+                Systèmes Informatiques et Logiciels
+
+Stagiaires
+
+Affiliation du  Organisme: CNRS / Laboratoire d’Informatique, Robotique et Microélectronique de Montpellier
+promoteur       (LIRMM)
+                Adresse: Montpellier, France, France
+                Nom et Prénom: Mohammed Walid Attaoui & Abdelhak-Djamel SERIAI
+                Tel: +33695829614, Email: abdelhak.seriai@lirmm.fr
+
+Co-encadrants ZELLAGUI Soumia
+
+Résumé               DESCRIPTION DU PROJET DE FIN D'ETUDES
+
+                L’intelligence artificielle générative et les grands modèles de langage permettent aujourd’hui de
+                concevoir des agents capables de comprendre des objectifs, planifier des actions, utiliser des outils
+                logiciels et collaborer avec d’autres agents. Ces systèmes d’Agentic AI ouvrent de nouvelles
+                perspectives pour l’automatisation de processus métiers complexes dans des domaines variés.
+                Cependant, les solutions existantes sont souvent conçues spécifiquement pour un métier ou un
+                scénario particulier, ce qui limite leur réutilisation et rend leur évolution coûteuse. Ce projet vise à
+                concevoir une architecture de référence générique, configurable et réutilisable pour le
+                développement de systèmes Agentic AI dédiés à l’automatisation des processus métiers. L’approche
+                proposée reposera sur l’ingénierie dirigée par les modèles afin de définir des modèles génériques
+                d’agents, de tâches, de processus, d’outils et d’interactions. Elle intégrera également des
+                mécanismes de gestion de la variabilité permettant de dériver différentes configurations adaptées à
+                plusieurs domaines métiers. Les agents seront encapsulés sous forme de composants ou
+                microservices et pourront interagir avec des outils externes à travers le protocole MCP ou des API.
+                L’architecture devra prendre en charge l’orchestration, la configuration, le déploiement et la
+                reconfiguration des agents. Le déploiement pourra s’appuyer sur Kubernetes afin de faciliter la
+                gestion des différentes configurations. La généricité de l’approche sera validée sur plusieurs
+                domaines : enseignement, création de contenus, commerce électronique et immobilier. Le projet
+                devra enfin évaluer la réutilisabilité, la configurabilité, la qualité d’exécution et les performances de
+                l’architecture proposée.
+Mots clés      Agentic AI ; Intelligence artificielle générative ; LLM ; Automatisation des processus métiers ; Gestion
+               de la variabilité ; Architecture configurable ; Model Context Protocol ; MCP ; LangGraph ; AutoGen ;
+               Reconfiguration dynamique ; Automatisation intelligente.
+
+Objectifs      Le projet vise :
+
+               1) Identifier les concepts et mécanismes communs aux systèmes Agentic AI utilisés pour
+               l’automatisation de processus métiers.
+
+               2) Définir des modèles génériques représentant les agents, les tâches, les processus, les outils et les
+               interactions entre composants. Un métamodèle devra être proposé afin de formaliser ces concepts
+               indépendamment d’un domaine métier particulier.
+
+               3) Identifier les points de variation concernant notamment les agents, les modèles de langage, les
+               outils, les processus et les politiques d’exécution. Des mécanismes de gestion de la variabilité
+               devront permettre de configurer et de dériver des architectures adaptées à différents métiers.
+
+               4) Concevoir une architecture de référence à base de microservices permettant l’encapsulation et
+               l’orchestration des agents. Il devra permettre aux agents d’interagir avec des outils et services
+               externes via MCP ou des API.
+
+               Un prototype devra être développé afin de générer et déployer différentes configurations Agentic AI
+               à partir d’un socle commun.
+
+Résultats      1) Un état de l’art sur les architectures Agentic AI et la gestion de la variabilité;
+attendus
+               2) Un modèle de variabilité identifiant les caractéristiques configurables et leurs contraintes des
+               agents, des tâches, des processus, des outils et leurs interactions ;
+
+               3) Une architecture de référence générique pour l’automatisation agentique des processus métiers ;
+
+               4) Une intégration de services et d’outils métiers via MCP et/ou des API ;
+
+               5) un prototype de plateforme Agentic AI reposant notamment sur une architecture à base de
+               microservices.
+
+Antécédents
+du travail
+demandé
+
+Bibliographie  [1] Wooldridge, M. (2009). An Introduction to MultiAgent Systems, 2nd ed. John Wiley & Sons.
+
+               [2] Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). “ReAct: Synergizing
+               Reasoning and Acting in Language Models.” International Conference on Learning Representations –
+               ICLR 2023.
+
+               [3] Wu, Q., Bansal, G., Zhang, J., Wu, Y., Li, S., Zhu, E., et al. (2024). “AutoGen: Enabling Next-Gen
+               LLM Applications via Multi-Agent Conversation.” Proceedings of the First Conference on Language
+               Modeling – COLM 2024.
+
+               [4] Czarnecki, K., & Eisenecker, U. W. (2000). Generative Programming: Methods, Tools, and
+               Applications. Addison-Wesley.
+
+               [5] Pohl, K., Böckle, G., & van der Linden, F. (2005). Software Product Line Engineering: Foundations,
+               Principles, and Techniques. Springer.
+
+               [6] Kang, K. C., Cohen, S. G., Hess, J. A., Novak, W. E., & Peterson, A. S. (1990). Feature-Oriented
+               Domain Analysis (FODA) Feasibility Study. Technical Report CMU/SEI-90-TR-21, Software Engineering
+               Institute, Carnegie Mellon University.
+               [7] Jouault, F., Allilaire, F., Bézivin, J., & Kurtev, I. (2008). “ATL: A Model Transformation Tool.” Science
+               of Computer Programming, 72(1–2), 31–39.
+
+               [8] Newman, S. (2021). Building Microservices: Designing Fine-Grained Systems, 2nd ed. O’Reilly
+               Media.
+
+               [9] Model Context Protocol. Spécifications et documentation officielles.
+
+               [10] Kubernetes. Documentation officielle.
+
+               [11] Object Management Group. Business Process Model and Notation – BPMN.
+
+               [12] LangGraph. Documentation technique.
+
+Echéancier     1) Mois 1 : Un état de l’art sur les architectures Agentic AI et la gestion de la variabilité;
+
+               2) Mois 2 à 4 : Un modèle de variabilité identifiant les caractéristiques configurables et leurs
+               contraintes des agents, des tâches, des processus, des outils et leurs interactions ;
+
+               3) Mois 5 à 7 : Une architecture de référence générique pour l’automatisation agentique des
+               processus métiers ;
+
+               4) Mois 8 : Une intégration de services et d’outils métiers via MCP et/ou des API ;
+
+               5) Mois 9 : Rédaction rapport et soutenance.
+
+Moyens         A la charge de l'organisme d'accueil
+
+informatiques
+
+Projet de      AI4Automate
+recherche
+ID: 3425
+

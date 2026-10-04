@@ -1,0 +1,235 @@
+  Vers une architecture de référence générique et configurable à base
+d’agents d’intelligence artificielle pour l’automatisation des processus
+
+                                        métiers
+
+       Towards a Generic and Configurable Agentic AI Reference
+               Architecture for Business Process Automation
+
+                         Abdelhak-Djamel SERIAI
+
+                                   Professeur des universités
+ responsable Master GL (SE4AI/AI4SE), Responsable équipe SLICE (LIRMM)
+
+                        LIRMM - Université de Montpellier/CNRS
+
+1. Contexte et problématique
+
+L’intelligence artificielle générative, notamment les grands modèles de langage (Large
+Language Models – LLM), ouvre de nouvelles perspectives pour l’automatisation des tâches
+et des processus métiers. En particulier, l’émergence de l’intelligence artificielle agentique
+(Agentic AI) permet de concevoir des systèmes constitués d’agents autonomes ou
+semi-autonomes capables de comprendre des objectifs, de planifier des actions, de mobiliser
+des outils logiciels, d’interagir avec des services externes et de collaborer avec d’autres
+agents pour réaliser des tâches complexes.
+
+Ces capacités permettent d’envisager l’automatisation de nombreux processus métiers
+impliquant des activités de collecte et d’analyse d’informations, de prise de décision, de
+génération de contenus, de communication et d’interaction avec des systèmes informatiques.
+
+À titre d’exemple, un enseignant peut s’appuyer sur un système multi-agents pour préparer
+ses enseignements, organiser ses activités pédagogiques, gérer ses communications et suivre
+les travaux de ses étudiants. De même, un créateur de contenu peut automatiser certaines
+étapes de la production, de la publication et de l’analyse de ses contenus sur YouTube et les
+réseaux sociaux. Des applications similaires peuvent être envisagées dans les domaines du
+commerce électronique et de l’immobilier.
+
+Malgré la diversité de ces domaines, de nombreux processus présentent des caractéristiques
+fonctionnelles et architecturales communes : acquisition d’informations, analyse du contexte,
+planification, exécution d'actions, interaction avec des applications externes, validation
+humaine et suivi des résultats.
+
+Cependant, les solutions d’automatisation agentique sont souvent développées pour répondre
+aux besoins d’un domaine métier ou d’un processus particulier. Leurs architectures, leurs
+agents, leurs mécanismes d’orchestration et leurs intégrations avec les outils externes sont
+généralement définis en fonction des spécificités de chaque application.
+
+                                                                                                                1
+Cette approche soulève plusieurs difficultés en matière de réutilisation, d’adaptation, de
+configuration, d’évolution et de maintenance des systèmes agentiques. Elle peut notamment
+conduire à une duplication des composants logiciels, des définitions d’agents et des
+mécanismes de coordination lors du développement de nouvelles applications métiers.
+
+Par ailleurs, la diversité des domaines d’application nécessite de prendre en compte la
+variabilité des besoins fonctionnels et non fonctionnels, notamment concernant les rôles des
+agents, les processus à automatiser, les modèles de langage utilisés, les outils accessibles, les
+règles de collaboration, les niveaux d’autonomie et les contraintes de sécurité.
+
+Dans ce contexte, le présent PFE propose d'étudier la conception et le développement d’une
+architecture de référence générique et configurable pour l’automatisation des processus
+métiers à l’aide de systèmes Agentic AI.
+
+L’approche envisagée repose sur deux principes complémentaires :
+
+    ●​ L’ingénierie dirigée par les modèles (Model-Driven Engineering – MDE), permettant
+         de définir des modèles génériques d’agents, de processus et d’interactions, puis de les
+         spécialiser par transformation et projection vers des domaines métiers particuliers.
+
+    ●​ La gestion de la variabilité, permettant de définir, de configurer et de dériver
+         différentes architectures agentiques à partir d’un ensemble commun de composants et
+         de mécanismes d’automatisation.
+
+L’objectif est de permettre la construction de systèmes d’automatisation agentique adaptés à
+différents métiers tout en maximisant la réutilisation des modèles, des composants logiciels,
+des mécanismes d’orchestration et des services d’intégration.
+
+2. Problématique et objectifs
+
+La problématique centrale de ce PFE peut être formulée de la manière suivante : Comment
+concevoir et mettre en œuvre une architecture de référence générique, configurable et
+réutilisable, permettant de dériver et de déployer des systèmes Agentic AI adaptés à différents
+domaines métiers, tout en prenant en compte la variabilité des agents, des processus, des
+outils et de leurs interactions ?
+
+Cette problématique se décline en plusieurs questions de recherche et de développement :
+
+1. Comment identifier et modéliser les concepts communs aux systèmes d’automatisation
+agentique, indépendamment des domaines métiers considérés ?
+
+2. Comment définir des modèles génériques d’agents, de processus, de tâches, d’outils et
+d’interactions qui puissent être spécialisés pour répondre aux besoins d’un métier particulier ?
+
+3. Comment représenter et gérer la variabilité fonctionnelle et architecturale de ces systèmes,
+notamment en ce qui concerne les agents, les modèles de langage, les outils, les processus et
+les politiques d’exécution ?
+
+4. Comment automatiser, au moins partiellement, la transformation des modèles génériques
+en architectures et configurations Agentic AI propres à un domaine métier ?
+
+5. Comment concevoir une architecture logicielle à base de microservices permettant
+
+                                                                                                                2
+l’encapsulation, l’orchestration, la communication et le déploiement des agents, tout en
+facilitant leur évolution et leur reconfiguration après déploiement ?
+
+6. Comment évaluer la généricité, la réutilisabilité, la configurabilité et l’efficacité de
+l’architecture proposée à travers plusieurs cas d’application représentatifs ?
+
+3. Domaines d’application et scénarios de validation
+
+L’architecture proposée devra être indépendante d’un domaine métier particulier. Sa
+généricité et sa capacité de spécialisation pourront être étudiées à travers les quatre domaines
+d’application suivants.
+
+    ●​ Domaine 1 — Automatisation des tâches et processus métiers des
+        enseignants
+
+Cas d’usage : assistance à la préparation, à l’organisation et au suivi des activités
+pédagogiques. Exemple de processus à automatiser : à partir du programme d’une unité
+d’enseignement et de ses objectifs pédagogiques, le système prépare une proposition de
+séance, recherche les ressources nécessaires, génère des exercices et soumet les supports à
+l’enseignant pour validation.
+
+    ●​ Domaine 2 — Automatisation des tâches des créateurs de contenu
+        YouTube et réseaux sociaux
+
+Cas d’usage : automatisation du cycle de production, de publication et d’analyse des contenus
+numériques. Exemple de processus à automatiser : à partir d’un contenu publié sur YouTube,
+le système collecte les commentaires et les statistiques disponibles, classe les réactions,
+identifie les questions récurrentes, propose des réponses personnalisées et génère un rapport
+sur les performances de la publication.
+
+Les actions de publication, de modération et de réponse devront respecter les permissions
+accordées, les politiques des plateformes et les règles de validation définies par le créateur.
+
+    ●​ Domaine 3 — Automatisation des activités des e-commerçants sur les
+        réseaux sociaux
+
+Cas d’usage : automatisation des processus de promotion, de communication et d’analyse
+commerciale. Exemple de processus à automatiser : à partir d’un catalogue de produits et
+d’un calendrier commercial, le système sélectionne les produits à promouvoir selon des
+critères configurés, génère des publications adaptées à différents réseaux sociaux, prépare
+leur programmation et collecte les indicateurs de performance après publication. L’analyse
+des résultats pourra alimenter les processus de préparation des campagnes suivantes.
+
+    ●​ Domaine 4 — Automatisation des tâches et processus métiers des agents
+        immobiliers
+
+Cas d’usage : assistance à la gestion des annonces, des prospects et des interactions
+commerciales. Exemple de processus à automatiser : à partir d’une demande formulée par un
+prospect, le système identifie les critères de recherche, interroge le catalogue des biens
+disponibles, prépare une sélection, génère une proposition de réponse et facilite la
+
+                                                                                                                3
+planification des visites.
+
+Les informations relatives aux clients, aux biens et aux transactions devront être traitées
+conformément aux règles de confidentialité et aux obligations applicables au domaine
+immobilier.
+
+4. Travail demandé et méthodologie
+
+Le travail à réaliser dans le cadre du PFE sera organisé en six étapes principales.
+
+    1.​ Étude de l’état de l’art et analyse des besoins : Étudier les architectures Agentic AI,
+         les frameworks multi-agents, les mécanismes d’orchestration, le protocole MCP et les
+         approches d’ingénierie dirigée par les modèles et de gestion de la variabilité.
+         Identifier les caractéristiques communes et spécifiques des processus métiers étudiés.
+
+    2.​ Conception des modèles génériques et du modèle de variabilité : Définir un
+         métamodèle des systèmes Agentic AI et proposer des modèles génériques d’agents, de
+         tâches, de processus et d’outils. Identifier les points de variation et formaliser les
+         contraintes nécessaires à la dérivation de configurations métiers cohérentes.
+
+    3.​ Conception de l’architecture de référence : Définir les composants logiciels de
+         l’architecture générique, leurs responsabilités, leurs interfaces et leurs interactions.
+         Concevoir les mécanismes d’orchestration, d’intégration des outils, de gestion des
+         configurations et de supervision.
+
+    4.​ Développement des mécanismes de spécialisation et de configuration : Implémenter
+         un prototype permettant de définir des modèles génériques, de sélectionner des
+         caractéristiques métier et de produire des configurations d’agents et de processus
+         spécialisés. Développer les transformations nécessaires à la génération des artefacts
+         exécutables.
+
+    5.​ Implémentation, déploiement et reconfiguration : Développer le prototype
+         d’architecture agentique à base de microservices, intégrer des outils métiers à travers
+         MCP ou des API adaptées et déployer les composants sur Kubernetes. Expérimenter
+         les mécanismes de modification des configurations après déploiement.
+
+    6.​ Validation expérimentale et évaluation : Dériver plusieurs variantes métier à partir du
+         socle commun, exécuter des scénarios d’automatisation et évaluer la généricité, la
+         réutilisabilité, la configurabilité, la qualité d’exécution et les performances de
+         l’architecture proposée.
+
+5. Références bibliographiques et documentaires initiales
+
+Les références suivantes constituent un point de départ pour l’état de l’art du projet.
+
+Intelligence artificielle agentique et architectures multi-agents
+
+1. Wooldridge, M. (2009). An Introduction to MultiAgent Systems (2nd ed.). John Wiley &
+Sons.
+
+2. Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). ReAct:
+Synergizing Reasoning and Acting in Language Models. International Conference on
+Learning Representations (ICLR 2023). Article
+
+                                                                                                                4
+3. Wu, Q., Bansal, G., Zhang, J., Wu, Y., Li, S., Zhu, E., et al. (2024). AutoGen: Enabling
+Next-Gen LLM Applications via Multi-Agent Conversation. Proceedings of the First
+Conference on Language Modeling (COLM 2024). Article
+
+Ingénierie des modèles et gestion de la variabilité
+
+4. Czarnecki, K., & Eisenecker, U. W. (2000). Generative Programming: Methods, Tools, and
+Applications. Addison-Wesley.
+5. Pohl, K., Böckle, G., & van der Linden, F. (2005). Software Product Line Engineering:
+Foundations, Principles, and Techniques. Springer.
+6. Kang, K. C., Cohen, S. G., Hess, J. A., Novak, W. E., & Peterson, A. S. (1990).
+Feature-Oriented Domain Analysis (FODA) Feasibility Study. Technical Report
+CMU/SEI-90-TR-21. Software Engineering Institute, Carnegie Mellon University.
+7. Jouault, F., Allilaire, F., Bézivin, J., & Kurtev, I. (2008). ATL: A Model Transformation
+Tool. Science of Computer Programming, 72(1–2), 31–39. Article
+
+Architectures logicielles et technologies d’intégration
+
+8. Newman, S. (2021). Building Microservices: Designing Fine-Grained Systems (2nd ed.).
+O’Reilly Media.
+9. Model Context Protocol — Spécifications et documentation officielles .
+10. Kubernetes — Documentation officielle .
+11. Object Management Group — Business Process Model and Notation (BPMN) .
+12. LangGraph — Documentation technique .
+
+                                                                                                                5
+
