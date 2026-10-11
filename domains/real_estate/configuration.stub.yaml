@@ -1,0 +1,13 @@
+# Same variant with the deterministic stub LLM: used by the tests and for
+# offline demos. Only the LLM feature differs from configuration.yaml.
+name: real-estate-stub
+description: Prospect reply assistant, stub LLM (tests and offline demo).
+feature_model: ../../variability/agentic_bpa.uvl
+domain_model: process.yaml
+features: [Stub, Supervised, ConfidentialData, PIIRedaction, Scheduling, Tracing]
+parameters:
+  agency_name: Agence Exemple Montpellier
+  shortlist_size: 3
+  reply_language: French
+  llm:
+    responses: stub_responses.yaml

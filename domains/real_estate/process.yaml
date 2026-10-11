@@ -1,0 +1,143 @@
+# Domain model of the real-estate variant (domain 4 of the subject).
+#
+# It conforms to the metamodel (src/ai4automate/metamodel/model.py) and is a
+# template: elements with a `presence` condition exist only in variants whose
+# configuration satisfies it. `${name}` placeholders are parameters resolved
+# when a variant is derived; `{path}` placeholders read the process state at
+# run time (`{path?}` = optional, rendered as "(none)" when absent).
+#
+# Process from the subject: prospect request -> identify search criteria ->
+# query the property catalog -> prepare a selection -> draft a reply ->
+# help schedule visits, with confidentiality rules on client data.
+
+name: real-estate-prospect-reply
+description: Answer a prospect's property request with a shortlist and a draft reply.
+
+parameters:
+  - name: agency_name
+    description: Name used to sign replies.
+    default: Agence Exemple
+  - name: shortlist_size
+    description: Maximum number of properties proposed to the prospect.
+    default: 3
+  - name: reply_language
+    description: Language of the reply sent to the prospect.
+    default: French
+
+mcp_servers:
+  - id: agency_catalog
+    command: python
+    args: ["${domain_dir}/mcp/catalog_server.py"]
+
+tools:
+  - id: redact_pii
+    description: Replace e-mail addresses and phone numbers with placeholders.
+    binding: {kind: builtin, name: redact_pii}
+    presence: PIIRedaction
+  - id: search_properties
+    description: Search the agency's property catalog with structured criteria.
+    binding: {kind: mcp, server: agency_catalog}
+  - id: propose_visit_slots
+    description: Propose free visit slots for a list of properties.
+    binding: {kind: mcp, server: agency_catalog}
+    presence: Scheduling
+
+agents:
+  - id: intake
+    role: Prospect intake assistant
+    instructions: >-
+      You read requests from people looking for a property and turn them into
+      structured search criteria. You never invent requirements the prospect
+      did not state.
+  - id: matcher
+    role: Property matcher
+    instructions: >-
+      You compare candidate properties with a prospect's criteria and choose
+      the best matches, explaining each choice in one sentence.
+    tools: [search_properties]
+  - id: writer
+    role: Client correspondence writer for ${agency_name}
+    instructions: >-
+      You write short, courteous replies to prospects in ${reply_language}.
+      You only mention properties and facts given to you. You keep any
+      placeholder such as [EMAIL] or [PHONE] unchanged.
+
+process:
+  id: prospect_reply
+  description: From a prospect request to a validated reply with a property shortlist.
+  inputs: [request]
+  steps:
+    - id: redact_request
+      performer: tool
+      kind: acquire
+      tool: redact_pii
+      arguments: {text: request}
+      output: request
+      presence: PIIRedaction
+
+    - id: extract_criteria
+      performer: agent
+      kind: analyze
+      agent: intake
+      output: criteria
+      output_format: json
+      prompt: |
+        Extract the search criteria from this prospect request.
+        Answer with a JSON object with the keys "city", "property_type"
+        ("apartment" or "house"), "min_rooms" (integer), "max_price" (euros,
+        integer) and "wishes" (list of short strings). Use null when unknown.
+
+        Request:
+        {request}
+
+    - id: search_catalog
+      performer: tool
+      kind: interact
+      tool: search_properties
+      arguments: {criteria: criteria}
+      output: candidates
+
+    - id: shortlist
+      performer: agent
+      kind: plan
+      agent: matcher
+      output: shortlist
+      output_format: json
+      prompt: |
+        Criteria: {criteria}
+        Candidate properties: {candidates}
+
+        Choose at most ${shortlist_size} properties. Answer with a JSON object
+        with the keys "property_ids" (list) and "reasons" (object mapping each
+        id to one sentence).
+
+    - id: propose_visits
+      performer: tool
+      kind: interact
+      tool: propose_visit_slots
+      arguments: {property_ids: shortlist.property_ids}
+      output: visit_slots
+      presence: Scheduling
+
+    - id: draft_reply
+      performer: agent
+      kind: execute
+      agent: writer
+      output: reply
+      prompt: |
+        Write a reply to this prospect request:
+        {request}
+
+        Proposed properties: {shortlist}
+        Full property details: {candidates}
+        Visit slots you may offer: {visit_slots?}
+
+        Sign as ${agency_name}.
+
+    - id: agent_review
+      performer: human
+      kind: validate
+      validator: real-estate agent
+      subject: reply
+      instructions: Check the reply before it is sent to the prospect.
+      presence: Supervised
