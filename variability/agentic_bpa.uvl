@@ -1,0 +1,34 @@
+// Feature model v0 of the agentic business-process automation product line.
+// Domain-agnostic: it names variation points, never a business domain.
+// A domain variant is a configuration of this model (see domains/*/configuration*.yaml).
+//
+// Attributes on the LLM alternatives are configuration knowledge read by the
+// generator (provider adapter to use, whether prompts leave the premises).
+
+features
+    AgenticSystem {abstract}
+        mandatory
+            LLM {abstract}
+                alternative
+                    Stub {provider 'stub', data_leaves_premises false}
+                    Local {provider 'ollama', data_leaves_premises false}
+                    Hosted {provider 'anthropic', data_leaves_premises true}
+            Autonomy {abstract}
+                alternative
+                    Supervised
+                    Autonomous
+        optional
+            ConfidentialData
+                optional
+                    PIIRedaction
+                    DataProcessingAgreement
+            Scheduling
+            Tracing
+
+constraints
+    // Confidential data may reach a third-party hosted LLM only under a
+    // data processing agreement.
+    ConfidentialData => !Hosted | DataProcessingAgreement
+    // A process that handles confidential data is never fully autonomous:
+    // a human validates its outputs before they are used.
+    ConfidentialData => Supervised

@@ -1,0 +1,15 @@
+# Real-estate variant as it would run at an agency: a self-hosted LLM (client
+# data must not leave the premises), PII redaction, visit scheduling, a human
+# check of every reply, and tracing for the evaluation.
+name: real-estate
+description: Prospect reply assistant for a real-estate agency (local LLM).
+feature_model: ../../variability/agentic_bpa.uvl
+domain_model: process.yaml
+features: [Local, Supervised, ConfidentialData, PIIRedaction, Scheduling, Tracing]
+parameters:
+  agency_name: Agence Exemple Montpellier
+  shortlist_size: 3
+  reply_language: French
+  llm:
+    model: llama3.1:8b
+    endpoint: http://localhost:11434

@@ -61,7 +61,7 @@ Expected outputs: (1) state of the art, (2) variability model, (3) generic refer
 
 ## Current status
 
-**The project is at the very start (October 2026, month 1).** No code exists yet and no technology choices are final. Don't present the structure below as settled. It is a working proposal, and it should be revised as decisions are made. When a decision is taken, record it in the "Decisions log" section at the bottom.
+**The project is at the very start (October 2026, month 1).** A first vertical slice exists for the real-estate domain (see `docs/design/first-slice.md`): metamodel v0, a small UVL feature model, a generator and a LangGraph runtime with MCP tools, in one process (no microservices or Kubernetes yet). Its technology choices are provisional until the supervisors confirm them. Don't present the structure below as settled. It is a working proposal, and it should be revised as decisions are made. When a decision is taken, record it in the "Decisions log" section at the bottom.
 
 ## Proposed architecture (working hypothesis)
 
@@ -89,17 +89,19 @@ The pipeline goes from abstract models to running agents:
 
 Candidate technologies named in the subject: **LangGraph** and **AutoGen** (multi-agent orchestration), **ReAct** (agent reasoning pattern), **MCP** (tool integration), **Kubernetes** (deployment), **BPMN** (process modeling), **FODA feature models** (variability), **ATL** (model transformation). Python is the likely main language because of LangGraph and the MCP Python SDK. This is not confirmed yet.
 
-Possible repository layout once implementation starts (proposal only):
+Repository layout (the first three code folders are subpackages of one Python package, `src/ai4automate/`, so that `platform` does not shadow Python's standard-library module of the same name):
 
 ```
-docs/            subject, state of the art, design notes, thesis material
-metamodel/       metamodel definition (e.g. Ecore, or JSON Schema / Pydantic)
-variability/     feature model + constraints + domain configurations
-generator/       transformations: models + configuration → executable artifacts
-platform/        runtime microservices (orchestrator, agent, tool gateway, config, supervision)
-domains/         the four domain variants (only models/configs, never forks of core code)
-deploy/          Kubernetes manifests / Helm charts
-evaluation/      scenarios, metrics, scripts for the evaluation chapter
+docs/                       subject, state of the art, design notes, thesis material
+src/ai4automate/metamodel/  metamodel (Pydantic; JSON Schema via `ai4a schema`)
+src/ai4automate/variability/ feature-model loading, configuration validation, presence conditions
+src/ai4automate/generator/  transformation: domain model + configuration → derived system model
+src/ai4automate/runtime/    runtime (LangGraph orchestration, tool gateway, LLM adapters); becomes microservices later
+variability/                feature model (UVL)
+domains/                    domain variants: domain model, configurations, tool bindings (MCP servers), examples
+tests/                      pytest suite
+deploy/                     (later) Kubernetes manifests / Helm charts
+evaluation/                 (later) scenarios, metrics, scripts for the evaluation chapter
 ```
 
 ## Principles to uphold in all work
@@ -121,10 +123,18 @@ evaluation/      scenarios, metrics, scripts for the evaluation chapter
 
 ## Commands
 
-None yet. Add build, test, run and deploy commands here as soon as they exist.
+```bash
+python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
+pytest                                                    # all tests (stub LLM, real MCP subprocesses)
+ai4a analyze variability/agentic_bpa.uvl                  # void? dead features? number of configurations
+ai4a validate domains/real_estate/configuration.yaml      # SAT check of a configuration
+ai4a derive domains/real_estate/configuration.stub.yaml   # writes build/<name>/system.json
+ai4a run build/real-estate-stub/system.json --input request=@domains/real_estate/examples/request.txt --show reply
+ai4a schema                                               # metamodel as JSON Schema
+```
 
 ## Decisions log
 
 Record dated architecture and technology decisions here (date, decision, rationale).
 
-- _(none yet)_
+- 2026-10-11, provisional (first slice, to confirm with supervisors): Python; metamodel in Pydantic (portable to Ecore later); feature model in UVL checked with flamapy (SAT); generator as a Python M2M transformation using presence conditions (template approach, Czarnecki & Antkiewicz 2005) instead of ATL; runtime interprets the derived model with LangGraph; business tools behind MCP servers; real estate as the first domain. Rationale in `docs/design/first-slice.md`.

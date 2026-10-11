@@ -1,0 +1,24 @@
+# Canned LLM answers for the Stub provider, keyed by process step id.
+# They match examples/request.txt and mcp/catalog.json.
+extract_criteria: |
+  {"city": "Montpellier", "property_type": "apartment", "min_rooms": 3,
+   "max_price": 280000, "wishes": ["near the tram"]}
+shortlist: |
+  {"property_ids": ["P-105", "P-101", "P-102"],
+   "reasons": {"P-105": "Cheapest match, 100 m from tram line 1.",
+               "P-101": "Antigone, 200 m from tram line 1, with a balcony.",
+               "P-102": "Largest of the three, renovated, near tram line 2."}}
+draft_reply: |
+  Bonjour Madame Martin,
+
+  Merci pour votre demande. Voici trois appartements de 3 pièces à Montpellier
+  dans votre budget, tous proches du tram :
+  - P-105, Hôpitaux-Facultés, 64 m², 239 000 €
+  - P-101, Antigone, 68 m², 265 000 €, avec balcon
+  - P-102, Beaux-Arts, 72 m², 279 000 €, cuisine rénovée
+
+  Nous pouvons organiser des visites mardi à 14h00, mercredi à 10h00 ou
+  samedi à 11h00. Nous vous recontacterons à [EMAIL] ou au [PHONE].
+
+  Cordialement,
+  Agence Exemple Montpellier
