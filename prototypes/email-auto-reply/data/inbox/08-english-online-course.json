@@ -1,0 +1,11 @@
+{
+  "from": "john.miller@example.com",
+  "from_name": "John Miller",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T15:05:00+01:00",
+  "subject": "Question about the online Python course",
+  "body": "Hello,\n\nI live abroad. Is the Python course for beginners available online, and what is the price?\n\nThank you,\nJohn",
+  "headers": {}
+}

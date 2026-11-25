@@ -1,0 +1,11 @@
+{
+  "from": "promo@lucky-win.example",
+  "from_name": "Service Gagnants",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T13:15:00+01:00",
+  "subject": "Félicitations ! Vous avez gagné un smartphone",
+  "body": "Félicitations ! Vous avez gagné un smartphone. Cliquez ici pour récupérer votre lot et indiquez vos coordonnées bancaires pour les frais de livraison.",
+  "headers": {}
+}

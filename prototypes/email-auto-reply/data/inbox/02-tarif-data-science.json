@@ -1,0 +1,11 @@
+{
+  "from": "karim.haddad@exemple.dz",
+  "from_name": "Karim Haddad",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T09:40:00+01:00",
+  "subject": "Prix de la formation Data Science",
+  "body": "Bonjour,\n\nCombien coûte la formation Data Science avec Python ? Je suis étudiant : y a-t-il un tarif réduit ?\n\nCordialement,\nKarim Haddad",
+  "headers": {}
+}

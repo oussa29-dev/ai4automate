@@ -1,0 +1,9 @@
+langgraph>=1.2,<2
+langgraph-checkpoint-sqlite>=3.1,<4
+mcp>=2.3,<3
+httpx>=0.28
+PyYAML>=6.0
+# Only needed for the "claude" LLM profile:
+anthropic>=2.14
+# Tests:
+pytest>=8

@@ -1,0 +1,11 @@
+{
+  "from": "amel.benali@exemple.dz",
+  "from_name": "Amel Benali",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T08:12:00+01:00",
+  "subject": "Horaires de la formation Python",
+  "body": "Bonjour,\n\nJe souhaite suivre la formation Python pour débutants. Quels sont les horaires et le lieu de la formation ? Quelle est la date de la prochaine session ?\n\nMerci d'avance,\nAmel",
+  "headers": {}
+}

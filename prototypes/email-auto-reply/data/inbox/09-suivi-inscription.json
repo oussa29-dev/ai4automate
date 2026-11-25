@@ -1,0 +1,14 @@
+{
+  "from": "yacine.ferhat@exemple.dz",
+  "from_name": "Yacine Ferhat",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-25T09:00:00+01:00",
+  "subject": "Re: Inscription formation Cybersécurité",
+  "body": "Bonjour,\n\nJe vous ai envoyé mon dossier d'inscription vendredi dernier, je n'ai pas encore reçu de confirmation. Est-ce que mon inscription est bien prise en compte ? Reste-t-il des places pour la session de décembre ?\n\nMerci,\nYacine",
+  "message_id": "<suivi-09@exemple.dz>",
+  "in_reply_to": "<reponse-h1@formapro.example>",
+  "references": "<demande-h1@exemple.dz> <reponse-h1@formapro.example>",
+  "headers": {}
+}

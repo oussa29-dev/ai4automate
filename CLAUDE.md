@@ -121,10 +121,21 @@ evaluation/      scenarios, metrics, scripts for the evaluation chapter
 
 ## Commands
 
-None yet. Add build, test, run and deploy commands here as soon as they exist.
+E-mail auto-reply prototype (`prototypes/email-auto-reply/`, run from that folder):
+
+```bash
+pip install -r requirements.txt
+python -m email_agent run            # process unread e-mails (demo mailbox + offline LLM by default)
+python -m email_agent review         # human validation of pending replies
+python -m email_agent report         # supervision figures from runtime/trace.jsonl
+python -m email_agent reset          # clear runtime data
+python -m pytest                     # tests (no network, no API key)
+```
+
+Options: `--llm demo|ollama|groq|gemini|openai|claude`, `--tools local|mcp`, `--mailbox local|imap`.
 
 ## Decisions log
 
 Record dated architecture and technology decisions here (date, decision, rationale).
 
-- _(none yet)_
+- **2026-11-25**: First exercise requested at the 21 Nov 2026 meeting: an agentic e-mail auto-reply system, in `prototypes/email-auto-reply/`. Python + LangGraph (process, `interrupt()` for human validation, SQLite checkpoints), MCP Python SDK 2.x for tools, LLM provider chosen per configuration profile (offline mock for demo/tests, OpenAI-compatible, Anthropic SDK). Everything mailbox-specific lives in `config.yaml` + `data/`. It is an exploratory prototype, not the final reference architecture.
