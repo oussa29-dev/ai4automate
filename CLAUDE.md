@@ -125,17 +125,14 @@ E-mail auto-reply prototype (`prototypes/email-auto-reply/`, run from that folde
 
 ```bash
 pip install -r requirements.txt
-python -m email_agent run            # process unread e-mails (demo mailbox + offline LLM by default)
-python -m email_agent review         # human validation of pending replies
-python -m email_agent report         # supervision figures from runtime/trace.jsonl
-python -m email_agent reset          # clear runtime data
-python -m pytest                     # tests (no network, no API key)
+python -m email_agent             # process unread e-mails (demo mailbox + demo LLM, asks for human validation)
+python -m email_agent --reset     # restart the demo
+python -m pytest                  # tests (no network, no API key)
 ```
-
-Options: `--llm demo|ollama|groq|gemini|openai|claude`, `--tools local|mcp`, `--mailbox local|imap`.
 
 ## Decisions log
 
 Record dated architecture and technology decisions here (date, decision, rationale).
 
 - **2026-11-25**: First exercise requested at the 21 Nov 2026 meeting: an agentic e-mail auto-reply system, in `prototypes/email-auto-reply/`. Python + LangGraph (process, `interrupt()` for human validation, SQLite checkpoints), MCP Python SDK 2.x for tools, LLM provider chosen per configuration profile (offline mock for demo/tests, OpenAI-compatible, Anthropic SDK). Everything mailbox-specific lives in `config.yaml` + `data/`. It is an exploratory prototype, not the final reference architecture.
+- **2026-11-26**: The e-mail prototype was simplified at Oussama's request to make it easier to understand and present: 3 agents (triage, writer, reviewer), 5 code files, LangGraph + `interrupt()` for human validation, demo LLM or any OpenAI-compatible server. Removed: ReAct research loop, MCP server, IMAP/SMTP, Anthropic SDK, tracing/report, SQLite persistence. The full version stays in git history (commit 68558eb).

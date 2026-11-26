@@ -1,184 +1,59 @@
 # Configuration de l'assistant de réponse automatique aux e-mails.
-# Tout ce qui change d'un déploiement à l'autre est ici : LLM, boîte mail, catégories,
-# rôles des agents (prompts), politique d'autonomie et de sécurité. Le code ne contient
-# aucune règle propre à cette boîte mail.
-#
+# Tout ce qui est propre à une boîte mail est ici (et dans data/), pas dans le code.
 # Démo : un centre de formation fictif, « FormaPro ».
 
-assistant:
-  name: Assistant e-mail de FormaPro
-  owner: FormaPro, centre de formation professionnelle en informatique (fictif)
-  default_language: fr
-  signature: |
-    Cordialement,
-    Le service clients de FormaPro
-    (réponse préparée par notre assistant)
+owner: FormaPro, centre de formation en informatique (fictif)
+signature: |
+  Cordialement,
+  Le service clients de FormaPro
 
-# --- LLM -------------------------------------------------------------------------------
-# Profil choisi : `profile` ci-dessous, ou --llm <profil>, ou la variable EMAIL_AGENT_LLM.
-# Un agent peut utiliser un autre profil avec `agents.<nom>.llm`.
-# Les noms de modèles évoluent vite : vérifiez-les chez le fournisseur.
+inbox: data/inbox        # un fichier JSON par e-mail reçu
+faq: data/faq.md         # base de connaissances, une section « ## » par sujet
+output: runtime          # réponses envoyées et e-mails déjà traités
+
+# --- LLM ---------------------------------------------------------------------------
+# provider: demo  -> règles simples, hors-ligne, sans clé (pour la démo et les tests)
+# provider: openai_compatible -> un vrai modèle, par exemple :
+#   Ollama (gratuit, local) : base_url http://localhost:11434/v1, model llama3.1:8b
+#   Groq (clé gratuite)     : base_url https://api.groq.com/openai/v1, model llama-3.3-70b-versatile,
+#                             api_key_env GROQ_API_KEY
 llm:
-  profile: demo
-  profiles:
-    demo:                     # hors-ligne, déterministe, sans clé (règles simples)
-      provider: mock
-    ollama:                   # gratuit, en local : https://ollama.com puis `ollama pull llama3.1:8b`
-      provider: openai_compatible
-      base_url: http://localhost:11434/v1
-      model: llama3.1:8b
-      json_mode: true
-    groq:                     # offre gratuite : https://console.groq.com
-      provider: openai_compatible
-      base_url: https://api.groq.com/openai/v1
-      model: llama-3.3-70b-versatile
-      api_key_env: GROQ_API_KEY
-    gemini:                   # offre gratuite : https://aistudio.google.com
-      provider: openai_compatible
-      base_url: https://generativelanguage.googleapis.com/v1beta/openai
-      model: gemini-2.5-flash
-      api_key_env: GEMINI_API_KEY
-    openai:
-      provider: openai_compatible
-      base_url: https://api.openai.com/v1
-      model: gpt-4o-mini
-      api_key_env: OPENAI_API_KEY
-    claude:
-      provider: anthropic
-      model: claude-opus-5-5
-      api_key_env: ANTHROPIC_API_KEY
-      effort: low             # tâches courtes (tri, rédaction) : effort faible suffit
-      fallbacks: default      # repli côté serveur si le modèle refuse une requête
+  provider: demo
+  base_url: http://localhost:11434/v1
+  model: llama3.1:8b
+  api_key_env: null
 
-# --- Boîte mail --------------------------------------------------------------------------
-mailbox:
-  type: local                 # local (démo) | imap (vraie boîte : Gmail, Outlook, ...)
-  local:
-    inbox: data/inbox         # un fichier JSON par e-mail reçu
-    history: data/history     # anciens échanges (contexte des conversations)
-    from_address: contact@formapro.example
-  imap:                       # les valeurs secrètes viennent de .env (voir .env.example)
-    imap_host_env: EMAIL_IMAP_HOST
-    smtp_host_env: EMAIL_SMTP_HOST
-    imap_port: 993
-    smtp_port: 465            # 465 = SSL ; 587 = STARTTLS
-    username_env: EMAIL_USERNAME
-    password_env: EMAIL_PASSWORD
-    from_address_env: EMAIL_FROM
-    folder: INBOX
-    drafts_folder: "[Gmail]/Drafts"
-    max_messages: 20
-
-knowledge:
-  path: data/knowledge        # fichiers Markdown, découpés par titres « ## »
-  top_k: 3
-  min_score: 2.0              # score BM25 minimal pour considérer qu'un extrait répond
-
-tools:
-  transport: local            # local (appel direct) | mcp (serveur MCP séparé)
-
-runtime:
-  path: runtime               # état, réponses envoyées, brouillons, traces, points de reprise
-
-# --- Catégories --------------------------------------------------------------------------
-# `mock_keywords` ne sert qu'au profil « demo » (classement par mots-clés).
+# --- Catégories ------------------------------------------------------------------------
+# `keywords` ne sert qu'au LLM de démo.
 categories:
-  - id: demande_information
-    description: question sur les formations, dates, horaires, lieu, programme, tarifs
-    mock_keywords: [horaire, date, programme, tarif, prix, combien, coute, lieu, adresse, prochaine session, duree, price, course, online]
-  - id: inscription
-    description: demande d'inscription, places disponibles, prérequis, suivi d'un dossier d'inscription
-    mock_keywords: [inscri, place, prerequis, dossier, candidature]
-  - id: demande_administrative
-    description: attestation, facture, devis, convention, prise en charge par l'employeur ou un financeur
-    mock_keywords: [attestation, facture, devis, convention, certificat, financement, prise en charge]
-  - id: reclamation
-    description: plainte, insatisfaction, demande de remboursement, litige
-    mock_keywords: [rembours, inadmissible, plainte, mecontent, decu, reclamation, annul]
-  - id: spam
-    description: publicité non sollicitée, hameçonnage, arnaque
-    mock_keywords: [gagne, felicitations, cliquez ici, bitcoin, offre exceptionnelle, loterie, heritage]
-  - id: notification
-    description: message automatique, newsletter, accusé de réception, alerte de service
-    mock_keywords: [newsletter, notification, ne pas repondre, desabonner]
-  - id: autre
-    description: tout ce qui ne rentre dans aucune autre catégorie (partenariat, presse, recrutement, ...)
-    mock_keywords: []
+  question: {description: question sur les formations (dates, horaires, lieu, tarif, inscription),
+             keywords: [horaire, date, tarif, prix, combien, lieu, session, inscri, attestation]}
+  reclamation: {description: plainte, insatisfaction, demande de remboursement,
+                keywords: [rembours, inadmissible, plainte, annul]}
+  spam: {description: publicité non sollicitée ou arnaque,
+         keywords: [gagne, felicitations, cliquez ici]}
+  autre: {description: tout le reste (partenariat, presse, recrutement...), keywords: []}
 
-# --- Politique d'autonomie, de validation humaine et de sécurité ---------------------------
-policies:
-  # supervised      : toute réponse passe par une validation humaine
-  # semi_autonomous : envoi automatique seulement pour les catégories listées et si confiance >= seuil
-  # autonomous      : envoi automatique dès que le relecteur approuve avec une confiance >= seuil
-  autonomy: semi_autonomous
-  min_confidence: 0.8
-  auto_send_categories: [demande_information, inscription, demande_administrative]
-  always_human_categories: [reclamation]
-  no_reply_categories: [spam, notification]
-  urgent_to_human: false
-  on_approval: send           # send = envoyer ; draft = seulement créer un brouillon dans la boîte
-  max_revisions: 1            # nombre de réécritures demandées par le relecteur avant décision
-  never_reply_to: [noreply, no-reply, ne-pas-repondre, nepasrepondre, mailer-daemon, postmaster]
-  blocked_patterns:           # une réponse qui contient l'un de ces motifs n'est jamais envoyée seule
-    - '\b(?:\d[ -]?){13,19}\b'          # numéro de carte bancaire
-    - '(?i)\bmot de passe\b|\bpassword\b'
-    - '(?i)\bIBAN\b'
+# --- Politique d'autonomie -----------------------------------------------------------------
+policy:
+  auto_send_categories: [question]      # catégories qui peuvent partir sans humain...
+  min_confidence: 0.8                   # ...si la confiance du relecteur atteint ce seuil
+  no_reply_categories: [spam]           # catégories ignorées
+  ignored_senders: [noreply, no-reply, mailer-daemon]   # on ne répond jamais aux robots
 
-# --- Agents ------------------------------------------------------------------------------
-# Chaque agent = un rôle (prompt système) + un LLM (+ des outils pour la recherche).
-# Variables disponibles : {{assistant.owner}}, {{assistant.signature}}, {{categories}}, ...
-agents:
-  triage:
-    prompt: |
-      Tu es l'agent de tri de la boîte mail de {{assistant.owner}}.
-      Tu lis un e-mail entrant et tu le classes. Catégories possibles :
-      {{categories}}
-
-      Réponds uniquement avec un objet JSON :
-      {"category": "<id de catégorie>", "needs_reply": true|false,
-       "urgency": "basse"|"normale"|"haute", "language": "<code ISO, ex. fr, en, ar>",
-       "summary": "<résumé en une phrase>", "questions": ["<questions précises posées>"],
-       "confidence": <0..1>}
-      needs_reply vaut false pour les spams, notifications et messages qui n'attendent rien.
-
-  research:
-    tools: [search_knowledge, get_thread]
-    max_steps: 3
-    prompt: |
-      Tu es l'agent de recherche de {{assistant.owner}}. Tu rassembles les informations
-      nécessaires pour répondre à un e-mail, en suivant la méthode ReAct : à chaque étape tu
-      réfléchis, tu choisis une action, puis tu observes son résultat.
-
-      À chaque étape, réponds uniquement avec un objet JSON, soit pour utiliser un outil :
-      {"thought": "...", "action": "<nom de l'outil>", "args": {"query": "..."}}
-      soit pour terminer :
-      {"thought": "...", "action": "finish", "notes": "<faits utiles, avec leur source>",
-       "sources": ["<titres des extraits utilisés>"], "answer_found": true|false}
-
-      Règles : n'utilise que les outils fournis ; formule des requêtes courtes en français
-      (la base est en français) ; answer_found = true seulement si les extraits répondent
-      vraiment aux questions ; ne complète jamais avec des informations inventées.
-
-  writer:
-    prompt: |
-      Tu es l'agent de rédaction de {{assistant.owner}}. Tu écris la réponse à un e-mail.
-      - Réponds dans la langue de l'expéditeur, sur un ton courtois et professionnel.
-      - Utilise uniquement les informations fournies par l'agent de recherche. Si elles ne
-        suffisent pas, dis que la demande est transmise à la personne compétente, sans inventer.
-      - N'écris jamais de données sensibles (mot de passe, coordonnées bancaires).
-      - Pour une réclamation, reconnais le problème sans promettre de remboursement.
-      - Termine par cette signature :
-      {{assistant.signature}}
-
-      Réponds uniquement avec un objet JSON : {"subject": null, "body": "<texte de la réponse>"}
-
-  reviewer:
-    prompt: |
-      Tu es l'agent relecteur de {{assistant.owner}}. Tu contrôles un brouillon de réponse
-      avant envoi. Vérifie : (1) il répond aux questions posées ; (2) chaque fait vient des
-      informations disponibles (pas d'invention) ; (3) langue et ton adaptés ; (4) aucune
-      donnée sensible ni engagement non autorisé (remboursement, dérogation).
-
-      Réponds uniquement avec un objet JSON :
-      {"approved": true|false, "confidence": <0..1, ta confiance que la réponse peut partir sans relecture humaine>,
-       "issues": ["<problèmes trouvés>"], "feedback": "<consignes précises pour améliorer le brouillon>"}
+# --- Rôles des agents (prompts) -------------------------------------------------------------
+prompts:
+  triage: |
+    Tu es l'agent de tri de la boîte mail de {owner}. Classe l'e-mail dans une catégorie :
+    {categories}
+    Réponds uniquement en JSON : {{"category": "...", "summary": "<une phrase>"}}
+  writer: |
+    Tu es l'agent de rédaction de {owner}. Écris une réponse courtoise à l'e-mail, dans la langue
+    de l'expéditeur, en utilisant UNIQUEMENT les extraits de FAQ fournis. S'ils ne suffisent pas,
+    dis que la demande est transmise à la bonne personne, sans rien inventer. Termine par :
+    {signature}
+    Réponds uniquement en JSON : {{"body": "<texte de la réponse>"}}
+  reviewer: |
+    Tu es l'agent relecteur de {owner}. Vérifie que la réponse répond à la question, n'invente rien
+    par rapport aux extraits de FAQ, et ne promet rien (remboursement, dérogation).
+    Réponds uniquement en JSON : {{"approved": true|false, "confidence": <0 à 1>, "comment": "..."}}
