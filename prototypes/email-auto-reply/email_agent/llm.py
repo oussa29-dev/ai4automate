@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import unicodedata
 
 import httpx
@@ -25,22 +26,30 @@ def parse_json(text: str) -> dict:
 
 
 class OpenAICompatibleLLM:
-    """Ollama, Groq, Gemini, OpenAI, Mistral... all speak the OpenAI chat API."""
+    """Ollama, Groq, Gemini, OpenAI, Mistral... all speak the OpenAI chat API.
+    Gemini: base_url https://generativelanguage.googleapis.com/v1beta/openai."""
 
     def __init__(self, cfg: dict):
         self.url = cfg["base_url"].rstrip("/") + "/chat/completions"
         self.model = cfg["model"]
         key = os.environ.get(cfg["api_key_env"]) if cfg.get("api_key_env") else None
+        if cfg.get("api_key_env") and not key:
+            raise RuntimeError(f"Mettez {cfg['api_key_env']} dans le fichier .env")
         self.headers = {"Authorization": f"Bearer {key}"} if key else {}
 
     def complete(self, role: str, system: str, user: str, context: dict) -> str:
-        r = httpx.post(self.url, headers=self.headers, timeout=120, json={
-            "model": self.model,
-            "temperature": 0.2,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        })
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        for attempt in range(4):
+            r = httpx.post(self.url, headers=self.headers, timeout=120, json={
+                "model": self.model,
+                "temperature": 0.2,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            })
+            # free tiers (Gemini, Groq) limit requests per minute: wait and try again
+            if r.status_code in (429, 500, 502, 503) and attempt < 3:
+                time.sleep(float(r.headers.get("retry-after") or 5 * 2 ** attempt))
+                continue
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
 
 
 class DemoLLM:

@@ -20,17 +20,18 @@ def words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]{4,}", plain(text)) if w not in STOPWORDS}
 
 
-def search_faq(faq_file: Path, query: str, min_score: int = 2, top_k: int = 2) -> list[dict]:
-    """Tool: return the FAQ sections that share the most words with the query."""
+def search_faq(faq_file: Path, query: str, min_score: int = 2, top_k: int = 2, everything: bool = False) -> list[dict]:
+    """Tool: return the FAQ sections that share the most words with the query.
+    everything=True returns every section (small FAQ: the LLM picks what is relevant)."""
     sections = re.split(r"^## ", faq_file.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     query_words = words(query)
     results = []
     for section in sections:
         title, _, text = section.partition("\n")
         score = len(query_words & words(title + " " + text))
-        if score >= min_score:
+        if everything or score >= min_score:
             results.append({"title": title.strip(), "text": " ".join(text.split()), "score": score})
-    return sorted(results, key=lambda r: -r["score"])[:top_k]
+    return sorted(results, key=lambda r: -r["score"])[:None if everything else top_k]
 
 
 class Agent:

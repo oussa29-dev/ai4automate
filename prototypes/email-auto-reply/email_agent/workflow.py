@@ -22,7 +22,7 @@ from langgraph.types import Command, interrupt
 
 from .agents import create_agents, search_faq
 from .llm import create_llm
-from .mailbox import Mailbox
+from .mailbox import Mailbox, create_mailbox
 
 
 class State(TypedDict, total=False):
@@ -40,8 +40,10 @@ class State(TypedDict, total=False):
 def load_config(path: str | Path) -> dict:
     path = Path(path).resolve()
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    config["base"] = path.parent
     for key in ("inbox", "faq", "output"):  # paths are relative to the config file
-        config[key] = path.parent / config[key]
+        if config.get(key):
+            config[key] = path.parent / config[key]
     return config
 
 
@@ -56,7 +58,7 @@ def build_graph(config: dict, llm, mailbox: Mailbox):
         email = state["email"]
         headers = email.get("headers", {})
         robot = (any(p in email["from"].lower() for p in policy["ignored_senders"])
-                 or bool(headers.get("list_unsubscribe")) or bool(headers.get("auto_submitted")))
+                 or any(headers.values()))  # List-Unsubscribe, Auto-Submitted, Precedence: bulk...
         return {"robot": robot}
 
     def triage(state: State) -> dict:
@@ -72,7 +74,8 @@ def build_graph(config: dict, llm, mailbox: Mailbox):
 
     def write(state: State) -> dict:
         email = state["email"]
-        faq = search_faq(config["faq"], email["subject"] + " " + email["body"])  # tool call
+        faq = search_faq(config["faq"], email["subject"] + " " + email["body"],  # tool call
+                         everything=config.get("faq_search") == "all")
         state = {**state, "faq": faq}
         try:
             body = agents["writer"].ask({"email": email["body"], "from": email.get("from_name"),
@@ -109,7 +112,8 @@ def build_graph(config: dict, llm, mailbox: Mailbox):
     def send(state: State) -> dict:
         body = (state.get("human") or {}).get("body") or state["draft"]
         mailbox.send_reply(state["email"], body)
-        return {"result": "envoye_auto" if state["decision"]["auto"] else "envoye_apres_validation"}
+        done = "envoye" if mailbox.mode == "send" else "brouillon"  # mode draft: saved in Gmail drafts
+        return {"result": done + ("_auto" if state["decision"]["auto"] else "_apres_validation")}
 
     def finish(state: State) -> dict:
         if state.get("robot"):
@@ -141,7 +145,7 @@ def build_graph(config: dict, llm, mailbox: Mailbox):
 def process_inbox(config: dict, ask_human: Callable[[dict], dict], llm=None) -> list[dict]:
     """Run the process on every unread e-mail. ask_human(payload) returns
     {"action": "approve"} | {"action": "edit", "body": "..."} | {"action": "reject"}."""
-    mailbox = Mailbox(config["inbox"], config["output"])
+    mailbox = create_mailbox(config)
     graph = build_graph(config, llm or create_llm(config["llm"]), mailbox)
     results = []
     for email in mailbox.unread():

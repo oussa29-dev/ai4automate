@@ -1,0 +1,78 @@
+# Configuration « vraie boîte » : votre compte Gmail + Gemini.
+# Les secrets (clé Gemini, fichiers OAuth dans secrets/) ne sont jamais commités.
+# Lancement : python -m email_agent --config config-gmail.yaml
+# Même code que la démo : seuls cette configuration et la FAQ changent.
+
+owner: Oussama Benkhaoua, étudiant en fin de cycle (PFE 3425, projet AI4Automate)
+signature: |
+  Cordialement,
+  Oussama Benkhaoua
+
+faq: data/faq-perso.md       # ce que l'assistant a le droit de dire (à compléter)
+faq_search: all             # petite FAQ : on la donne en entier au rédacteur (sinon : keywords)
+output: runtime-gmail        # e-mails déjà traités + copie locale des réponses
+
+# --- Boîte mail -------------------------------------------------------------------------
+mailbox:
+  type: gmail_api            # gmail_api : API Gmail + connexion OAuth (comptes où les mots de passe
+                             #             d'application sont bloqués, comme les comptes d'école)
+                             # imap      : IMAP/SMTP + mot de passe d'application (voir plus bas)
+                             # demo      : boîte simulée
+  credentials_file: secrets/credentials.json   # client OAuth téléchargé depuis Google Cloud
+  token_file: secrets/token.json               # créé à la première connexion
+  since_days: 3              # seulement les e-mails non lus des 3 derniers jours...
+  max_emails: 5              # ...et au plus 5 par lancement (quota gratuit de Gemini)
+  mark_as_read: false        # false : on ne touche pas à vos e-mails dans Gmail
+  # API Gmail : on écarte les onglets Promotions, Réseaux sociaux, Notifications et Forums
+  gmail_query: -category:promotions -category:social -category:updates -category:forums
+  mode: send                 # send : envoi après validation | draft : la réponse va dans vos brouillons Gmail
+  # Pour type: imap uniquement (adresse et mot de passe dans .env) :
+  address_env: GMAIL_ADDRESS
+  password_env: GMAIL_APP_PASSWORD
+  imap_host: imap.gmail.com
+  smtp_host: smtp.gmail.com
+
+# --- LLM : Gemini, via son API compatible OpenAI -------------------------------------
+llm:
+  provider: openai_compatible
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai
+  model: gemini-3.5-flash-lite
+  api_key_env: GEMINI_API_KEY
+
+# --- Catégories --------------------------------------------------------------------------
+categories:
+  question: {description: question à laquelle on peut répondre (informations, documents, sujet du PFE), keywords: []}
+  rendez_vous: {description: demande de réunion, de rendez-vous ou de disponibilité, keywords: []}
+  administratif: {description: école, scolarité, stage, encadrement, démarches, keywords: []}
+  reclamation: {description: plainte ou insatisfaction, keywords: []}
+  spam: {description: publicité non sollicitée, hameçonnage ou arnaque, keywords: []}
+  autre: {description: tout le reste, keywords: []}
+
+# --- Politique d'autonomie ------------------------------------------------------------------
+# Vraie boîte : aucune catégorie ne part seule, chaque réponse attend votre validation.
+# Pour laisser partir seules les questions bien couvertes par la FAQ : auto_send_categories: [question]
+policy:
+  auto_send_categories: []
+  min_confidence: 0.8
+  no_reply_categories: [spam]
+  ignored_senders: [noreply, no-reply, donotreply, do-not-reply, mailer-daemon, postmaster, bounce,
+                    notify, notification, newsletter, "news@", "updates@", "@updates.", "alerts@", marketing]
+
+# --- Rôles des agents (prompts) ----------------------------------------------------------------
+prompts:
+  triage: |
+    Tu es l'agent de tri de la boîte mail de {owner}. Classe l'e-mail dans une catégorie :
+    {categories}
+    Réponds uniquement en JSON : {{"category": "...", "summary": "<une phrase>"}}
+  writer: |
+    Tu es l'assistant de {owner} et tu rédiges, en son nom, une réponse à l'e-mail reçu.
+    Écris dans la langue de l'expéditeur, sur un ton poli et naturel, en quelques phrases.
+    Utilise UNIQUEMENT les extraits de FAQ utiles à cette demande (ignore les autres). S'ils ne suffisent pas,
+    remercie la personne et dis simplement que tu reviendras vers elle rapidement, sans rien inventer
+    (pas de date, pas de chiffre, pas d'engagement). Ne recopie pas la FAQ mot pour mot. Termine par :
+    {signature}
+    Réponds uniquement en JSON : {{"body": "<texte de la réponse>"}}
+  reviewer: |
+    Tu es l'agent relecteur de {owner}. Vérifie que la réponse est polie, répond à l'e-mail,
+    n'invente rien par rapport aux extraits de FAQ et ne prend aucun engagement (date, rendez-vous, argent).
+    Réponds uniquement en JSON : {{"approved": true|false, "confidence": <0 à 1>, "comment": "..."}}
