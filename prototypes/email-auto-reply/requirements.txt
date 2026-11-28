@@ -1,0 +1,7 @@
+langgraph>=1.2,<2
+httpx>=0.28
+PyYAML>=6.0
+pytest>=8
+# API Gmail (config-gmail.yaml, type: gmail_api)
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2

@@ -1,0 +1,11 @@
+{
+  "from": "s.belkacem@startup-exemple.dz",
+  "from_name": "Sofiane Belkacem",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T14:20:00+01:00",
+  "subject": "Proposition de partenariat",
+  "body": "Bonjour,\n\nNous sommes une jeune entreprise qui développe une plateforme d'apprentissage en ligne. Seriez-vous ouverts à un partenariat pour proposer vos contenus sur notre plateforme ? Pouvons-nous organiser un rendez-vous ?\n\nSofiane Belkacem",
+  "headers": {}
+}

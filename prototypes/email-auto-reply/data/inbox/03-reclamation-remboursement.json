@@ -1,0 +1,11 @@
+{
+  "from": "rachid.mansouri@exemple.dz",
+  "from_name": "Rachid Mansouri",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T11:30:00+01:00",
+  "subject": "Formation annulée : je demande un remboursement",
+  "body": "Bonjour,\n\nLa session Data Science de novembre a été annulée la veille sans explication. C'est inadmissible, j'avais posé des congés. Je demande le remboursement intégral de ma formation. Quand vais-je être remboursé ?\n\nRachid Mansouri",
+  "headers": {}
+}

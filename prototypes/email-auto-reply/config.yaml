@@ -1,0 +1,59 @@
+# Configuration de l'assistant de réponse automatique aux e-mails.
+# Tout ce qui est propre à une boîte mail est ici (et dans data/), pas dans le code.
+# Démo : un centre de formation fictif, « FormaPro ».
+
+owner: FormaPro, centre de formation en informatique (fictif)
+signature: |
+  Cordialement,
+  Le service clients de FormaPro
+
+inbox: data/inbox        # un fichier JSON par e-mail reçu
+faq: data/faq.md         # base de connaissances, une section « ## » par sujet
+output: runtime          # réponses envoyées et e-mails déjà traités
+
+# --- LLM ---------------------------------------------------------------------------
+# provider: demo  -> règles simples, hors-ligne, sans clé (pour la démo et les tests)
+# provider: openai_compatible -> un vrai modèle, par exemple :
+#   Ollama (gratuit, local) : base_url http://localhost:11434/v1, model llama3.1:8b
+#   Groq (clé gratuite)     : base_url https://api.groq.com/openai/v1, model llama-3.3-70b-versatile,
+#                             api_key_env GROQ_API_KEY
+llm:
+  provider: demo
+  base_url: http://localhost:11434/v1
+  model: llama3.1:8b
+  api_key_env: null
+
+# --- Catégories ------------------------------------------------------------------------
+# `keywords` ne sert qu'au LLM de démo.
+categories:
+  question: {description: question sur les formations (dates, horaires, lieu, tarif, inscription),
+             keywords: [horaire, date, tarif, prix, combien, lieu, session, inscri, attestation]}
+  reclamation: {description: plainte, insatisfaction, demande de remboursement,
+                keywords: [rembours, inadmissible, plainte, annul]}
+  spam: {description: publicité non sollicitée ou arnaque,
+         keywords: [gagne, felicitations, cliquez ici]}
+  autre: {description: tout le reste (partenariat, presse, recrutement...), keywords: []}
+
+# --- Politique d'autonomie -----------------------------------------------------------------
+policy:
+  auto_send_categories: [question]      # catégories qui peuvent partir sans humain...
+  min_confidence: 0.8                   # ...si la confiance du relecteur atteint ce seuil
+  no_reply_categories: [spam]           # catégories ignorées
+  ignored_senders: [noreply, no-reply, mailer-daemon]   # on ne répond jamais aux robots
+
+# --- Rôles des agents (prompts) -------------------------------------------------------------
+prompts:
+  triage: |
+    Tu es l'agent de tri de la boîte mail de {owner}. Classe l'e-mail dans une catégorie :
+    {categories}
+    Réponds uniquement en JSON : {{"category": "...", "summary": "<une phrase>"}}
+  writer: |
+    Tu es l'agent de rédaction de {owner}. Écris une réponse courtoise à l'e-mail, dans la langue
+    de l'expéditeur, en utilisant UNIQUEMENT les extraits de FAQ fournis. S'ils ne suffisent pas,
+    dis que la demande est transmise à la bonne personne, sans rien inventer. Termine par :
+    {signature}
+    Réponds uniquement en JSON : {{"body": "<texte de la réponse>"}}
+  reviewer: |
+    Tu es l'agent relecteur de {owner}. Vérifie que la réponse répond à la question, n'invente rien
+    par rapport aux extraits de FAQ, et ne promet rien (remboursement, dérogation).
+    Réponds uniquement en JSON : {{"approved": true|false, "confidence": <0 à 1>, "comment": "..."}}

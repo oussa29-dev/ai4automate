@@ -1,0 +1,13 @@
+{
+  "from": "newsletter@noreply.outils-exemple.com",
+  "from_name": "Outils Exemple",
+  "to": [
+    "contact@formapro.example"
+  ],
+  "date": "2026-11-24T12:00:00+01:00",
+  "subject": "Votre newsletter de novembre",
+  "body": "Découvrez les nouveautés du mois. Pour vous désabonner, cliquez sur le lien en bas de page.",
+  "headers": {
+    "list_unsubscribe": "<https://outils-exemple.com/unsubscribe>"
+  }
+}

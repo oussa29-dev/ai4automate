@@ -10,3 +10,4 @@ and connected to business tools through MCP / APIs.
 
 - Subject documents: [`docs/subject/`](docs/subject/)
 - Project context and conventions: [`CLAUDE.md`](CLAUDE.md)
+- First prototype, e-mail auto-reply system (meeting of 21 Nov 2026): [`prototypes/email-auto-reply/`](prototypes/email-auto-reply/)
