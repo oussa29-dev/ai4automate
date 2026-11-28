@@ -153,7 +153,11 @@ python -m email_agent --config config-gmail.yaml
   envoyée.
 - **Ce que l'assistant peut dire** est dans `data/faq-perso.md`. Complétez-le (disponibilités, liens...) : le
   rédacteur n'invente rien en dehors de ce fichier.
-- Les robots (newsletters, `noreply`) et les spams sont ignorés, comme dans la démo.
+- **Les robots sont ignorés** sans appeler Gemini : expéditeurs automatiques (`noreply`, `notify`, `newsletter`...,
+  liste `ignored_senders`), e-mails marqués comme envoyés en masse (en-têtes `List-Unsubscribe`, `Auto-Submitted`,
+  `Precedence: bulk`), et les onglets Promotions, Réseaux sociaux, Notifications et Forums de Gmail (`gmail_query`).
+  Les spams sont classés et ignorés.
+- Les caractères invisibles que les newsletters ajoutent pour la mise en page sont retirés du texte.
 
 ### Si Google bloque l'accès
 

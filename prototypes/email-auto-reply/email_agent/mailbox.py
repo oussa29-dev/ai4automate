@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import email
 import email.policy
+import html
 import imaplib
 import json
 import os
@@ -79,6 +80,18 @@ class Mailbox:
         self.done_file.write_text(json.dumps(done, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+# Invisible characters that newsletters use as "preheader" padding (zero-width spaces, soft hyphens...)
+INVISIBLE = re.compile("[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e"
+                       "\u2060-\u206f\u3164\ufeff\uffa0]")
+
+
+def clean_text(text: str) -> str:
+    """Remove invisible characters, trailing spaces and runs of empty lines."""
+    text = INVISIBLE.sub("", text).replace("\u00a0", " ").replace("\r", "")
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 def parse_message(raw: bytes, uid: str) -> dict:
     """RFC 822 bytes -> the dict used by the agents (same fields as the demo JSON files)."""
     msg = email.message_from_bytes(raw, policy=email.policy.default)
@@ -86,21 +99,31 @@ def parse_message(raw: bytes, uid: str) -> dict:
     part = msg.get_body(preferencelist=("plain", "html"))
     body = part.get_content() if part is not None else ""
     if part is not None and part.get_content_type() == "text/html":
-        body = re.sub(r"<(style|script).*?</\1>|<[^>]+>", " ", body, flags=re.DOTALL | re.IGNORECASE)
-        body = re.sub(r"[ \t]+", " ", body)
+        body = re.sub(r"<(style|script|head).*?</\1>|<[^>]+>", " ", body, flags=re.DOTALL | re.IGNORECASE)
+        body = html.unescape(body)
+
+    def header(key: str) -> str | None:
+        value = str(msg.get(key, "")).strip()
+        return value or None
+
+    precedence = (header("Precedence") or "").lower()
+    auto_submitted = (header("Auto-Submitted") or "").lower()
     return {
         "id": uid,
         "from": address,
         "from_name": name,
         "reply_to": parseaddr(str(msg.get("Reply-To", "")))[1] or None,
-        "subject": str(msg.get("Subject", "")),
+        "subject": clean_text(str(msg.get("Subject", ""))),
         "date": str(msg.get("Date", "")),
-        "body": re.sub(r"\n{3,}", "\n\n", body).strip()[:6000],  # long newsletters: keep the start
-        "message_id": str(msg.get("Message-ID", "")) or None,
-        "references": str(msg.get("References", "")) or None,
-        "headers": {
-            "list_unsubscribe": str(msg.get("List-Unsubscribe", "")) or None,
-            "auto_submitted": (lambda v: None if v in ("", "no") else v)(str(msg.get("Auto-Submitted", "")).lower()),
+        "body": clean_text(body)[:6000],  # long newsletters: keep the start
+        "message_id": header("Message-ID"),
+        "references": header("References"),
+        "headers": {  # any of these means "sent by a robot": never answer
+            "list_unsubscribe": header("List-Unsubscribe"),
+            "list_id": header("List-Id"),
+            "auto_submitted": None if auto_submitted in ("", "no") else auto_submitted,
+            "precedence": precedence if precedence in ("bulk", "list", "junk", "auto_reply") else None,
+            "auto_response_suppress": header("X-Auto-Response-Suppress"),
         },
     }
 
@@ -219,6 +242,7 @@ class GmailApiMailbox(Mailbox):
         self.since_days = int(cfg.get("since_days", 3))
         self.max_emails = int(cfg.get("max_emails", 5))
         self.mark_as_read = bool(cfg.get("mark_as_read", False))
+        self.extra_query = cfg.get("gmail_query", "")  # Gmail search terms, e.g. category:primary
         self.mode = cfg.get("mode", "send")
         if self.mode not in ("send", "draft"):
             raise ValueError("mailbox.mode doit valoir send ou draft")
@@ -258,7 +282,7 @@ class GmailApiMailbox(Mailbox):
 
     def unread(self) -> list[dict]:
         done = self._done()
-        query = f"is:unread in:inbox newer_than:{self.since_days}d"
+        query = f"is:unread in:inbox newer_than:{self.since_days}d {self.extra_query}".strip()
         found = self.api.users().messages().list(userId="me", q=query, maxResults=50).execute()
         ids = [m["id"] for m in found.get("messages", []) if m["id"] not in done][: self.max_emails]
         emails = []

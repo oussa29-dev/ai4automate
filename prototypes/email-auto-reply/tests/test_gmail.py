@@ -198,3 +198,19 @@ def test_gmail_api_without_oauth_file(tmp_path):
     cfg["mailbox"]["token_file"] = str(tmp_path / "absent-token.json")
     with pytest.raises(RuntimeError, match="fichier OAuth introuvable"):
         mb.create_mailbox(cfg)
+
+
+def test_robots_and_invisible_characters_are_handled(gmail_api):
+    cfg, api = gmail_api
+    preheader = "96 " + "\u034f\u200c\u00a0" * 40 + "\n \n \n"
+    api.raw_messages = {
+        "31": raw("31", "Notion <notify@updates.notion.com>", "Your Notion account has been deleted", preheader + "Hi"),
+        "32": raw("32", "Lettre <lettre@site.dz>", "Infos", "Bonjour", Precedence="bulk"),
+        "33": raw("33", "Ami <ami@exemple.dz>", "Question", preheader + "Bonjour,\n\n\n\nquelle est la date ?"),
+    }
+    seen = []
+    rows = process_inbox(cfg, lambda p: seen.append(p["email"]["body"]) or {"action": "reject"}, llm=DemoLLM())
+    assert {r["id"]: r["result"] for r in rows} == {"31": "ignore_robot", "32": "ignore_robot", "33": "rejete"}
+    assert seen == ["96\n\nBonjour,\n\nquelle est la date ?"]  # invisible padding and blank lines removed
+    query = [k for n, k in api.calls if n == "list"][0]["q"]
+    assert "-category:promotions" in query and "-category:updates" in query

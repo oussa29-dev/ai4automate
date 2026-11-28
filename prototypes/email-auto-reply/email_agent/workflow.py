@@ -58,7 +58,7 @@ def build_graph(config: dict, llm, mailbox: Mailbox):
         email = state["email"]
         headers = email.get("headers", {})
         robot = (any(p in email["from"].lower() for p in policy["ignored_senders"])
-                 or bool(headers.get("list_unsubscribe")) or bool(headers.get("auto_submitted")))
+                 or any(headers.values()))  # List-Unsubscribe, Auto-Submitted, Precedence: bulk...
         return {"robot": robot}
 
     def triage(state: State) -> dict:

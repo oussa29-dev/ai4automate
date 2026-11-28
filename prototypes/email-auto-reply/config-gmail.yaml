@@ -23,6 +23,8 @@ mailbox:
   since_days: 3              # seulement les e-mails non lus des 3 derniers jours...
   max_emails: 5              # ...et au plus 5 par lancement (quota gratuit de Gemini)
   mark_as_read: false        # false : on ne touche pas à vos e-mails dans Gmail
+  # API Gmail : on écarte les onglets Promotions, Réseaux sociaux, Notifications et Forums
+  gmail_query: -category:promotions -category:social -category:updates -category:forums
   mode: send                 # send : envoi après validation | draft : la réponse va dans vos brouillons Gmail
   # Pour type: imap uniquement (adresse et mot de passe dans .env) :
   address_env: GMAIL_ADDRESS
@@ -53,7 +55,8 @@ policy:
   auto_send_categories: []
   min_confidence: 0.8
   no_reply_categories: [spam]
-  ignored_senders: [noreply, no-reply, donotreply, mailer-daemon, notifications]
+  ignored_senders: [noreply, no-reply, donotreply, do-not-reply, mailer-daemon, postmaster, bounce,
+                    notify, notification, newsletter, "news@", "updates@", "@updates.", "alerts@", marketing]
 
 # --- Rôles des agents (prompts) ----------------------------------------------------------------
 prompts:
