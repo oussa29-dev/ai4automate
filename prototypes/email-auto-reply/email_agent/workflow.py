@@ -40,6 +40,7 @@ class State(TypedDict, total=False):
 def load_config(path: str | Path) -> dict:
     path = Path(path).resolve()
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    config["base"] = path.parent
     for key in ("inbox", "faq", "output"):  # paths are relative to the config file
         if config.get(key):
             config[key] = path.parent / config[key]

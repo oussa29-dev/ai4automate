@@ -1,8 +1,10 @@
 """Mailboxes. Both have the same three methods: unread(), send_reply(), mark_processed().
 
 * Mailbox:      demo. Received e-mails are JSON files; replies are written as .eml files.
-* GmailMailbox: a real account over IMAP (read) and SMTP (send). Works with Gmail and with
-                any IMAP/SMTP server. The address and the password come from .env, never from YAML.
+* GmailApiMailbox: a real Gmail account through the Gmail API, with an OAuth login in the browser
+                   (for accounts where app passwords are disabled, e.g. school Google Workspace accounts).
+* ImapMailbox:  a real account over IMAP (read) and SMTP (send) with an app password. Works with Gmail
+                and with any IMAP/SMTP server. The address and the password come from .env, never from YAML.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import json
 import os
 import re
 import smtplib
+import base64
 import ssl
 import time
 from datetime import date, timedelta
@@ -102,8 +105,8 @@ def parse_message(raw: bytes, uid: str) -> dict:
     }
 
 
-class GmailMailbox(Mailbox):
-    """Real mailbox. For Gmail: 2-step verification + an app password (myaccount.google.com/apppasswords).
+class ImapMailbox(Mailbox):
+    """Real mailbox over IMAP/SMTP. For Gmail: 2-step verification + an app password (myaccount.google.com/apppasswords).
 
     Reading uses BODY.PEEK, so e-mails stay unread in Gmail unless mark_as_read is true.
     Which e-mails were already handled is remembered in runtime/processed.json.
@@ -200,10 +203,103 @@ class GmailMailbox(Mailbox):
             conn.logout()
 
 
+class GmailApiMailbox(Mailbox):
+    """Real Gmail account through the Gmail API (OAuth, no password stored).
+
+    The first run opens the browser: you choose your account and allow access. The permission is then
+    saved in token_file and reused. Same behaviour as ImapMailbox: e-mails stay unread unless
+    mark_as_read is true; mode "send" sends the reply, mode "draft" puts it in your Gmail drafts.
+    """
+
+    SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]  # read, label, draft and send (no delete)
+
+    def __init__(self, cfg: dict, output: Path, base: Path, service=None):
+        self.credentials_file = base / cfg.get("credentials_file", "secrets/credentials.json")
+        self.token_file = base / cfg.get("token_file", "secrets/token.json")
+        self.since_days = int(cfg.get("since_days", 3))
+        self.max_emails = int(cfg.get("max_emails", 5))
+        self.mark_as_read = bool(cfg.get("mark_as_read", False))
+        self.mode = cfg.get("mode", "send")
+        if self.mode not in ("send", "draft"):
+            raise ValueError("mailbox.mode doit valoir send ou draft")
+        self.api = service or self._login()
+        self.address = self.api.users().getProfile(userId="me").execute()["emailAddress"]
+        output.mkdir(parents=True, exist_ok=True)
+        self.sent = output / "sent"
+        self.sent.mkdir(exist_ok=True)
+        self.done_file = output / "processed.json"
+
+    def _login(self):
+        try:
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+            from google_auth_oauthlib.flow import InstalledAppFlow
+            from googleapiclient.discovery import build
+        except ImportError:
+            raise RuntimeError("installez les bibliothèques Google : pip install -r requirements.txt") from None
+        creds = None
+        if self.token_file.exists():
+            creds = Credentials.from_authorized_user_file(str(self.token_file), self.SCOPES)
+        if creds and creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(Request())
+            except Exception:  # permission revoked or expired: log in again
+                creds = None
+        if not creds or not creds.valid:
+            if not self.credentials_file.exists():
+                raise RuntimeError(f"fichier OAuth introuvable : {self.credentials_file} "
+                                   "(voir « Brancher votre boîte Gmail » dans le README)")
+            flow = InstalledAppFlow.from_client_secrets_file(str(self.credentials_file), self.SCOPES)
+            print("Connexion à Gmail : une page va s'ouvrir dans votre navigateur...")
+            creds = flow.run_local_server(port=0)
+            self.token_file.parent.mkdir(parents=True, exist_ok=True)
+            self.token_file.write_text(creds.to_json(), encoding="utf-8")
+        return build("gmail", "v1", credentials=creds, cache_discovery=False)
+
+    def unread(self) -> list[dict]:
+        done = self._done()
+        query = f"is:unread in:inbox newer_than:{self.since_days}d"
+        found = self.api.users().messages().list(userId="me", q=query, maxResults=50).execute()
+        ids = [m["id"] for m in found.get("messages", []) if m["id"] not in done][: self.max_emails]
+        emails = []
+        for msg_id in reversed(ids):  # Gmail lists the newest first: process the oldest first
+            msg = self.api.users().messages().get(userId="me", id=msg_id, format="raw").execute()
+            email = parse_message(base64.urlsafe_b64decode(msg["raw"]), msg_id)
+            email["thread_id"] = msg.get("threadId")
+            emails.append(email)
+        return emails
+
+    def send_reply(self, email: dict, body: str) -> Path:
+        msg = build_reply(email, body, self.address, cte="quoted-printable")
+        payload = {"raw": base64.urlsafe_b64encode(msg.as_bytes()).decode()}
+        if email.get("thread_id"):
+            payload["threadId"] = email["thread_id"]  # same Gmail conversation
+        if self.mode == "send":
+            self.api.users().messages().send(userId="me", body=payload).execute()
+        else:
+            self.api.users().drafts().create(userId="me", body={"message": payload}).execute()
+        path = self.sent / f"{email['id']}.eml"
+        path.write_bytes(bytes(msg))
+        return path
+
+    def mark_processed(self, email: dict, result: str) -> None:
+        Mailbox.mark_processed(self, email, result)
+        if self.mark_as_read:
+            self.api.users().messages().modify(userId="me", id=email["id"],
+                                               body={"removeLabelIds": ["UNREAD"]}).execute()
+
+    def check(self) -> str:
+        inbox = self.api.users().labels().get(userId="me", id="INBOX").execute()
+        return f"connecté à {self.address} (API Gmail), {inbox.get('messagesUnread', 0)} e-mails non lus"
+
+
 def create_mailbox(config: dict) -> Mailbox:
     cfg = config.get("mailbox") or {"type": "demo"}
-    if cfg.get("type", "demo") == "demo":
+    kind = cfg.get("type", "demo")
+    if kind == "demo":
         return Mailbox(config["inbox"], config["output"])
-    if cfg["type"] == "gmail":
-        return GmailMailbox(cfg, config["output"])
-    raise ValueError(f"mailbox.type inconnu : {cfg['type']} (demo ou gmail)")
+    if kind == "gmail_api":
+        return GmailApiMailbox(cfg, config["output"], config["base"])
+    if kind == "imap":
+        return ImapMailbox(cfg, config["output"])
+    raise ValueError(f"mailbox.type inconnu : {kind} (demo, gmail_api ou imap)")

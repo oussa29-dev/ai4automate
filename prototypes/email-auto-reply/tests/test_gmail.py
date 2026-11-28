@@ -1,6 +1,8 @@
-"""Gmail mailbox with fake IMAP and SMTP servers: no network, no account."""
+"""Real-mailbox connectors with fake servers (IMAP/SMTP, Gmail API): no network, no account."""
 
 from email.message import EmailMessage
+
+import base64
 
 import pytest
 
@@ -21,7 +23,7 @@ def raw(uid, sender, subject, body, **headers):
 
 
 class FakeIMAP:
-    """Just enough of imaplib.IMAP4_SSL for GmailMailbox."""
+    """Just enough of imaplib.IMAP4_SSL for ImapMailbox."""
 
     messages = {}
     appended = []
@@ -86,6 +88,7 @@ def gmail(tmp_path, monkeypatch):
     monkeypatch.setenv("GMAIL_ADDRESS", "moi@exemple.dz")
     monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd abcd abcd abcd")
     cfg = load_config(ROOT / "config-gmail.yaml")
+    cfg["mailbox"]["type"] = "imap"
     cfg["output"] = tmp_path
     return cfg
 
@@ -123,3 +126,75 @@ def test_parse_html_message():
     msg.set_content("<html><style>p{}</style><p>Bonjour <b>toi</b></p></html>", subtype="html")
     email = mb.parse_message(bytes(msg), "7")
     assert email["body"] == "Bonjour toi" and email["from_name"] == "A"
+
+
+class FakeGmailAPI:
+    """Mimics googleapiclient's chained calls: api.users().messages().list(...).execute()."""
+
+    def __init__(self, messages):
+        self.raw_messages = messages  # id -> raw bytes
+        self.calls = []
+
+    def __getattr__(self, name):  # users(), messages(), drafts(), labels(), getProfile(), list()...
+        def call(**kwargs):
+            self.calls.append((name, kwargs))
+            return self
+        return call
+
+    def execute(self):
+        name, kwargs = self.calls[-1]
+        if name == "getProfile":
+            return {"emailAddress": "moi@exemple.dz"}
+        if name == "list":
+            return {"messages": [{"id": i} for i in reversed(self.raw_messages)]}  # newest first
+        if name == "get" and "format" in kwargs:
+            return {"id": kwargs["id"], "threadId": "t" + kwargs["id"],
+                    "raw": base64.urlsafe_b64encode(self.raw_messages[kwargs["id"]]).decode()}
+        if name == "get":
+            return {"messagesUnread": 2}
+        return {}
+
+    def sent(self, name):
+        return [kwargs["body"] for n, kwargs in self.calls if n == name]
+
+
+@pytest.fixture
+def gmail_api(tmp_path, monkeypatch):
+    api = FakeGmailAPI({
+        "11": raw("11", "Prof <prof@univ.dz>", "Question sur votre PFE", "Bonjour, quel est votre laboratoire ?"),
+        "12": raw("12", "news@noreply.site.com", "Newsletter", "Promo", List_Unsubscribe="<https://x>"),
+    })
+    monkeypatch.setattr(mb.GmailApiMailbox, "_login", lambda self: api)
+    cfg = load_config(ROOT / "config-gmail.yaml")
+    cfg["output"] = tmp_path
+    return cfg, api
+
+
+def test_gmail_api_reply_after_validation(gmail_api):
+    cfg, api = gmail_api
+    rows = process_inbox(cfg, lambda p: {"action": "approve"}, llm=DemoLLM())
+    assert [(r["id"], r["result"]) for r in rows] == [("11", "envoye_apres_validation"), ("12", "ignore_robot")]
+    (sent,) = api.sent("send")
+    assert sent["threadId"] == "t11"  # same Gmail conversation
+    reply = mb.email.message_from_bytes(base64.urlsafe_b64decode(sent["raw"]), policy=mb.email.policy.default)
+    assert reply["To"] == "prof@univ.dz" and reply["From"] == "moi@exemple.dz"
+    assert reply["In-Reply-To"] == "<11@exemple.dz>"
+    assert api.sent("modify") == []  # mark_as_read: false
+    assert "is:unread" in [k for n, k in api.calls if n == "list"][0]["q"]
+
+
+def test_gmail_api_draft_mode_and_check(gmail_api):
+    cfg, api = gmail_api
+    cfg["mailbox"]["mode"] = "draft"
+    rows = process_inbox(cfg, lambda p: {"action": "approve"}, llm=DemoLLM())
+    assert rows[0]["result"] == "brouillon_apres_validation"
+    assert api.sent("send") == [] and len(api.sent("create")) == 1
+    assert "2 e-mails non lus" in mb.create_mailbox(cfg).check()
+
+
+def test_gmail_api_without_oauth_file(tmp_path):
+    cfg = load_config(ROOT / "config-gmail.yaml")
+    cfg["mailbox"]["credentials_file"] = str(tmp_path / "absent.json")
+    cfg["mailbox"]["token_file"] = str(tmp_path / "absent-token.json")
+    with pytest.raises(RuntimeError, match="fichier OAuth introuvable"):
+        mb.create_mailbox(cfg)

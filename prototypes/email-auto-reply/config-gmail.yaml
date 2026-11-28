@@ -1,5 +1,5 @@
 # Configuration « vraie boîte » : votre compte Gmail + Gemini.
-# Les secrets (adresse, mot de passe d'application, clé Gemini) sont dans .env, jamais ici.
+# Les secrets (clé Gemini, fichiers OAuth dans secrets/) ne sont jamais commités.
 # Lancement : python -m email_agent --config config-gmail.yaml
 # Même code que la démo : seuls cette configuration et la FAQ changent.
 
@@ -14,15 +14,21 @@ output: runtime-gmail        # e-mails déjà traités + copie locale des répon
 
 # --- Boîte mail -------------------------------------------------------------------------
 mailbox:
-  type: gmail                # demo | gmail (Gmail ou tout serveur IMAP/SMTP)
-  address_env: GMAIL_ADDRESS
-  password_env: GMAIL_APP_PASSWORD
-  imap_host: imap.gmail.com
-  smtp_host: smtp.gmail.com
+  type: gmail_api            # gmail_api : API Gmail + connexion OAuth (comptes où les mots de passe
+                             #             d'application sont bloqués, comme les comptes d'école)
+                             # imap      : IMAP/SMTP + mot de passe d'application (voir plus bas)
+                             # demo      : boîte simulée
+  credentials_file: secrets/credentials.json   # client OAuth téléchargé depuis Google Cloud
+  token_file: secrets/token.json               # créé à la première connexion
   since_days: 3              # seulement les e-mails non lus des 3 derniers jours...
   max_emails: 5              # ...et au plus 5 par lancement (quota gratuit de Gemini)
   mark_as_read: false        # false : on ne touche pas à vos e-mails dans Gmail
   mode: send                 # send : envoi après validation | draft : la réponse va dans vos brouillons Gmail
+  # Pour type: imap uniquement (adresse et mot de passe dans .env) :
+  address_env: GMAIL_ADDRESS
+  password_env: GMAIL_APP_PASSWORD
+  imap_host: imap.gmail.com
+  smtp_host: smtp.gmail.com
 
 # --- LLM : Gemini, via son API compatible OpenAI -------------------------------------
 llm:

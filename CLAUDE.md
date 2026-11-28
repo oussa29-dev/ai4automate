@@ -128,7 +128,7 @@ pip install -r requirements.txt
 python -m email_agent             # process unread e-mails (demo mailbox + demo LLM, asks for human validation)
 python -m email_agent --reset     # restart the demo
 python -m pytest                  # tests (no network, no API key)
-python -m email_agent --config config-gmail.yaml --check   # real Gmail + Gemini: test connections (secrets in .env)
+python -m email_agent --config config-gmail.yaml --check   # real Gmail + Gemini: first OAuth login + test connections
 python -m email_agent --config config-gmail.yaml           # real Gmail + Gemini: every reply needs human approval
 ```
 
@@ -139,3 +139,4 @@ Record dated architecture and technology decisions here (date, decision, rationa
 - **2026-11-25**: First exercise requested at the 21 Nov 2026 meeting: an agentic e-mail auto-reply system, in `prototypes/email-auto-reply/`. Python + LangGraph (process, `interrupt()` for human validation, SQLite checkpoints), MCP Python SDK 2.x for tools, LLM provider chosen per configuration profile (offline mock for demo/tests, OpenAI-compatible, Anthropic SDK). Everything mailbox-specific lives in `config.yaml` + `data/`. It is an exploratory prototype, not the final reference architecture.
 - **2026-11-26**: The e-mail prototype was simplified at Oussama's request to make it easier to understand and present: 3 agents (triage, writer, reviewer), 5 code files, LangGraph + `interrupt()` for human validation, demo LLM or any OpenAI-compatible server. Removed: ReAct research loop, MCP server, IMAP/SMTP, Anthropic SDK, tracing/report, SQLite persistence. The full version stays in git history (commit 68558eb).
 - **2026-11-28**: The e-mail prototype gets a real-mailbox configuration, `config-gmail.yaml`, with the same code: Gmail over IMAP (read with BODY.PEEK, mailbox untouched) and SMTP (threaded reply), or Gmail drafts with `mode: draft`; LLM Gemini `gemini-3.5-flash-lite` through its OpenAI-compatible endpoint. Secrets only in a gitignored `.env`. Policy for the real mailbox: no category is sent without human validation. Chosen because an app password + IMAP/SMTP needs no OAuth setup and works with any provider.
+- **2026-11-28**: App passwords are disabled on Oussama's school Google Workspace account, so `config-gmail.yaml` now defaults to the **Gmail API with OAuth** (desktop-app client, scope `gmail.modify`, token cached in gitignored `secrets/token.json`). IMAP/SMTP with an app password stays available as `mailbox.type: imap`.

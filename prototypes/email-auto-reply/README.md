@@ -70,7 +70,7 @@ Cinq fichiers de code dans `email_agent/` :
 | `workflow.py` | le processus LangGraph, la règle de décision, la validation humaine |
 | `agents.py` | les trois agents et l'outil de recherche dans la FAQ |
 | `llm.py` | le LLM de démo et le client pour un vrai LLM |
-| `mailbox.py` | la boîte mail de démo (fichiers) et la vraie boîte Gmail (IMAP pour lire, SMTP pour envoyer) |
+| `mailbox.py` | la boîte de démo (fichiers), Gmail par l'API Gmail (OAuth), ou toute boîte IMAP/SMTP |
 | `__main__.py` | la ligne de commande (lit aussi le fichier `.env`) |
 
 Tout ce qui est propre à FormaPro est dans `config.yaml` (catégories, prompts des agents, politique) et dans
@@ -79,34 +79,70 @@ Tout ce qui est propre à FormaPro est dans `config.yaml` (catégories, prompts 
 
 ## Brancher votre boîte Gmail et Gemini
 
-Même code, autre configuration : `config-gmail.yaml` lit **votre vraie boîte Gmail** (IMAP), fait travailler les
-trois agents avec **Gemini** (`gemini-3.5-flash-lite`), et envoie la réponse par SMTP **seulement après votre
-validation** dans le terminal. Elle arrive dans la même conversation Gmail que le message d'origine.
+Même code, autre configuration : `config-gmail.yaml` lit **votre vraie boîte Gmail** par l'**API Gmail**, fait
+travailler les trois agents avec **Gemini** (`gemini-3.5-flash-lite`), et envoie la réponse **seulement après votre
+validation** dans le terminal. La réponse arrive dans la même conversation Gmail que le message d'origine.
 
-1. **Mot de passe d'application Gmail.** Activez la validation en deux étapes sur votre compte Google, puis créez un
-   mot de passe d'application sur <https://myaccount.google.com/apppasswords> (16 lettres).
-2. **Fichier `.env`.** Dans ce dossier, copiez `.env.example` en `.env` et remplissez les trois lignes :
+La connexion à Gmail se fait par **OAuth** : vous vous connectez une fois dans le navigateur, et aucun mot de passe
+n'est enregistré. C'est la méthode qui marche avec les comptes d'école (Google Workspace), où les mots de passe
+d'application sont souvent bloqués.
 
-   ```
-   GEMINI_API_KEY=votre-clé-gemini
-   GMAIL_ADDRESS=votre.adresse@domaine
-   GMAIL_APP_PASSWORD=les 16 lettres
-   ```
+### 1. Installer et mettre la clé Gemini
 
-   `.env` est ignoré par Git : il ne part jamais sur GitHub.
-3. **Tester les connexions** (ne lit ni n'envoie aucun e-mail) :
+```bash
+pip install -r requirements.txt
+```
 
-   ```bash
-   python -m email_agent --config config-gmail.yaml --check
-   ```
+Copiez `.env.example` en `.env` (dans ce dossier) et mettez votre clé : `GEMINI_API_KEY=votre-clé`.
 
-4. **Lancer** : envoyez-vous un e-mail depuis une autre adresse, puis
+### 2. Créer le client OAuth dans Google Cloud (une seule fois, environ 10 minutes)
 
-   ```bash
-   python -m email_agent --config config-gmail.yaml
-   ```
+Connectez-vous à Google Cloud **avec votre compte d'école** (celui dont vous voulez lire les e-mails).
 
-Ce qu'il faut savoir :
+1. **Projet.** Ouvrez <https://console.cloud.google.com/projectcreate>, nommez le projet `ai4automate`, puis cliquez
+   sur **Créer**. Vérifiez en haut de la page que ce projet est bien sélectionné.
+2. **API Gmail.** Ouvrez <https://console.cloud.google.com/apis/library/gmail.googleapis.com> et cliquez sur
+   **Activer**.
+3. **Écran de consentement.** Ouvrez <https://console.cloud.google.com/auth/overview> et cliquez sur **Commencer** :
+   - *Nom de l'application* : `ai4automate` ; *Adresse e-mail d'assistance* : votre adresse ;
+   - *Cible* (Audience) : choisissez **Interne** si c'est proposé (compte d'école). Sinon, choisissez **Externe**,
+     puis, dans **Cible** > **Utilisateurs test**, ajoutez votre propre adresse ;
+   - *Coordonnées* : votre adresse ; acceptez les conditions, puis **Créer**.
+4. **Client OAuth.** Ouvrez <https://console.cloud.google.com/auth/clients>, cliquez sur **Créer un client** :
+   - *Type d'application* : **Application de bureau** ; *Nom* : `ai4automate` ; **Créer** ;
+   - dans la fenêtre qui s'ouvre, cliquez sur **Télécharger le fichier JSON**.
+5. **Fichier.** Renommez le fichier téléchargé en `credentials.json` et placez-le ici :
+   `prototypes/email-auto-reply/secrets/credentials.json` (créez le dossier `secrets`). Ce dossier est ignoré par Git.
+
+### 3. Première connexion
+
+```bash
+python -m email_agent --config config-gmail.yaml --check
+```
+
+Une page s'ouvre dans le navigateur :
+
+1. Choisissez votre compte d'école.
+2. Si Google affiche « Google n'a pas validé cette application », cliquez sur **Paramètres avancés**, puis sur
+   **Accéder à ai4automate (non sécurisé)**. C'est normal : l'application est la vôtre et n'a pas été soumise à
+   Google.
+3. Autorisez l'accès à Gmail, puis revenez au terminal. Il doit afficher `connecté à ... (API Gmail)` et la réponse
+   de Gemini.
+
+L'autorisation est enregistrée dans `secrets/token.json` : les lancements suivants ne la redemandent pas. Pour la
+retirer, supprimez ce fichier, ou révoquez l'accès sur <https://myaccount.google.com/permissions>.
+Avec une cible **Externe** en mode test, Google fait expirer l'autorisation au bout de 7 jours : le programme
+rouvre alors simplement le navigateur pour vous reconnecter.
+
+### 4. Lancer
+
+Envoyez-vous un e-mail depuis une autre adresse, puis :
+
+```bash
+python -m email_agent --config config-gmail.yaml
+```
+
+### Ce qu'il faut savoir
 
 - **Rien ne part sans vous** : dans `config-gmail.yaml`, `auto_send_categories` est vide, donc chaque réponse passe
   par la validation humaine (approuver, modifier, rejeter).
@@ -119,8 +155,14 @@ Ce qu'il faut savoir :
   rédacteur n'invente rien en dehors de ce fichier.
 - Les robots (newsletters, `noreply`) et les spams sont ignorés, comme dans la démo.
 
-Si la page des mots de passe d'application est indisponible, l'administrateur du domaine l'a désactivée : il faudra
-passer par l'API Gmail (OAuth), qui n'est pas encore implémentée ici.
+### Si Google bloque l'accès
+
+- **« Accès bloqué : … n'a pas été autorisée par votre administrateur »**, ou impossible de créer le projet :
+  l'administrateur du domaine limite les applications. Pour la démo, utilisez un compte Gmail personnel
+  (`@gmail.com`) : refaites les étapes 2 et 3 avec ce compte.
+- **Autre option, avec un compte où les mots de passe d'application existent** (compte Gmail personnel avec la
+  validation en deux étapes) : mettez `type: imap` dans `config-gmail.yaml`, créez un mot de passe sur
+  <https://myaccount.google.com/apppasswords>, et remplissez `GMAIL_ADDRESS` et `GMAIL_APP_PASSWORD` dans `.env`.
 
 ## Utiliser un autre LLM
 
@@ -138,7 +180,7 @@ Les noms de modèles évoluent : vérifiez-les chez le fournisseur.
 ## Limites
 
 - Le LLM de démo montre le fonctionnement, pas la qualité des réponses : pour cela, il faut un vrai LLM.
-- La connexion Gmail est testée avec de faux serveurs IMAP/SMTP (`tests/test_gmail.py`), pas encore sur un vrai
-  compte : faites d'abord `--check`.
+- Les connexions Gmail (API et IMAP/SMTP) sont testées avec de faux serveurs (`tests/test_gmail.py`), pas encore
+  sur un vrai compte : faites d'abord `--check`.
 - La validation se fait dans le terminal, pendant l'exécution.
 - La recherche dans la FAQ compte les mots en commun, sans analyse du sens.
