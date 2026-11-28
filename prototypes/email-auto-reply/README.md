@@ -70,26 +70,75 @@ Cinq fichiers de code dans `email_agent/` :
 | `workflow.py` | le processus LangGraph, la règle de décision, la validation humaine |
 | `agents.py` | les trois agents et l'outil de recherche dans la FAQ |
 | `llm.py` | le LLM de démo et le client pour un vrai LLM |
-| `mailbox.py` | la boîte mail de démo (lecture des e-mails, écriture des réponses) |
-| `__main__.py` | la ligne de commande |
+| `mailbox.py` | la boîte mail de démo (fichiers) et la vraie boîte Gmail (IMAP pour lire, SMTP pour envoyer) |
+| `__main__.py` | la ligne de commande (lit aussi le fichier `.env`) |
 
 Tout ce qui est propre à FormaPro est dans `config.yaml` (catégories, prompts des agents, politique) et dans
-`data/` (e-mails, FAQ). Pour une autre boîte mail, on change ces fichiers, pas le code.
+`data/` (e-mails, FAQ). Pour une autre boîte mail, on change ces fichiers, pas le code : c'est exactement ce que fait
+`config-gmail.yaml` pour votre propre boîte (autre boîte, autre LLM, autres catégories, autre politique).
 
-## Utiliser un vrai LLM
+## Brancher votre boîte Gmail et Gemini
 
-Dans `config.yaml`, remplacez `provider: demo` par `provider: openai_compatible`. Cela fonctionne avec tout service
-compatible avec l'API d'OpenAI, par exemple :
+Même code, autre configuration : `config-gmail.yaml` lit **votre vraie boîte Gmail** (IMAP), fait travailler les
+trois agents avec **Gemini** (`gemini-3.5-flash-lite`), et envoie la réponse par SMTP **seulement après votre
+validation** dans le terminal. Elle arrive dans la même conversation Gmail que le message d'origine.
 
+1. **Mot de passe d'application Gmail.** Activez la validation en deux étapes sur votre compte Google, puis créez un
+   mot de passe d'application sur <https://myaccount.google.com/apppasswords> (16 lettres).
+2. **Fichier `.env`.** Dans ce dossier, copiez `.env.example` en `.env` et remplissez les trois lignes :
+
+   ```
+   GEMINI_API_KEY=votre-clé-gemini
+   GMAIL_ADDRESS=votre.adresse@domaine
+   GMAIL_APP_PASSWORD=les 16 lettres
+   ```
+
+   `.env` est ignoré par Git : il ne part jamais sur GitHub.
+3. **Tester les connexions** (ne lit ni n'envoie aucun e-mail) :
+
+   ```bash
+   python -m email_agent --config config-gmail.yaml --check
+   ```
+
+4. **Lancer** : envoyez-vous un e-mail depuis une autre adresse, puis
+
+   ```bash
+   python -m email_agent --config config-gmail.yaml
+   ```
+
+Ce qu'il faut savoir :
+
+- **Rien ne part sans vous** : dans `config-gmail.yaml`, `auto_send_categories` est vide, donc chaque réponse passe
+  par la validation humaine (approuver, modifier, rejeter).
+- **Prudence sur la boîte** : seuls les e-mails non lus des 3 derniers jours sont lus, 5 au plus par lancement. Ils
+  restent non lus dans Gmail (`mark_as_read: false`). Les e-mails déjà traités sont notés dans `runtime-gmail/`
+  (`--reset` pour les oublier).
+- **Mode brouillon** : avec `mode: draft`, la réponse validée est déposée dans vos brouillons Gmail au lieu d'être
+  envoyée.
+- **Ce que l'assistant peut dire** est dans `data/faq-perso.md`. Complétez-le (disponibilités, liens...) : le
+  rédacteur n'invente rien en dehors de ce fichier.
+- Les robots (newsletters, `noreply`) et les spams sont ignorés, comme dans la démo.
+
+Si la page des mots de passe d'application est indisponible, l'administrateur du domaine l'a désactivée : il faudra
+passer par l'API Gmail (OAuth), qui n'est pas encore implémentée ici.
+
+## Utiliser un autre LLM
+
+Le bloc `llm` accepte tout service compatible avec l'API d'OpenAI :
+
+- **Gemini** : `base_url: https://generativelanguage.googleapis.com/v1beta/openai`, `model: gemini-3.5-flash-lite`,
+  `api_key_env: GEMINI_API_KEY` (c'est ce qu'utilise `config-gmail.yaml`).
 - **Ollama** (gratuit, en local) : installez Ollama, lancez `ollama pull llama3.1:8b`, et gardez
   `base_url: http://localhost:11434/v1` et `model: llama3.1:8b`.
 - **Groq** (clé gratuite sur console.groq.com) : `base_url: https://api.groq.com/openai/v1`,
-  `model: llama-3.3-70b-versatile`, `api_key_env: GROQ_API_KEY`, puis définissez la variable d'environnement `GROQ_API_KEY`.
+  `model: llama-3.3-70b-versatile`, `api_key_env: GROQ_API_KEY`, puis ajoutez `GROQ_API_KEY` dans `.env`.
 
 Les noms de modèles évoluent : vérifiez-les chez le fournisseur.
 
 ## Limites
 
 - Le LLM de démo montre le fonctionnement, pas la qualité des réponses : pour cela, il faut un vrai LLM.
-- La boîte mail est simulée (fichiers). Brancher une vraie boîte (IMAP/SMTP) est une étape suivante possible.
+- La connexion Gmail est testée avec de faux serveurs IMAP/SMTP (`tests/test_gmail.py`), pas encore sur un vrai
+  compte : faites d'abord `--check`.
+- La validation se fait dans le terminal, pendant l'exécution.
 - La recherche dans la FAQ compte les mots en commun, sans analyse du sens.
